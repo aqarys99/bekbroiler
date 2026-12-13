@@ -7,6 +7,15 @@ ALTER TABLE staff ADD COLUMN courses_kk TEXT NOT NULL DEFAULT '';
 ALTER TABLE staff ADD COLUMN awards TEXT NOT NULL DEFAULT '';
 ALTER TABLE staff ADD COLUMN awards_kk TEXT NOT NULL DEFAULT '';
 
+-- Старое значение, не сопоставимое с ключами ТЗ (напр. «высшая», «первая»), не теряем:
+-- оно дописывается в начало поля «Курсы» (видно в форме педагога), категория при этом становится пустой.
+UPDATE staff SET courses = 'Категория (старая): ' || trim(category) || CASE WHEN courses <> '' THEN char(10) || courses ELSE '' END
+WHERE trim(category) <> ''
+  AND category NOT IN ('teacher', 'moderator', 'expert', 'researcher', 'master')
+  AND NOT (category LIKE '%одератор%' OR category LIKE '%ксперт%' OR category LIKE '%арапшы%'
+        OR category LIKE '%сследоват%' OR category LIKE '%зерттеуші%' OR category LIKE '%астер%'
+        OR category LIKE '%шебер%' OR category LIKE '%едагог%');
+
 -- Свободные значения категории -> ключи из списка ТЗ (остальное — «без категории»).
 UPDATE staff SET category = CASE
     WHEN category IN ('teacher', 'moderator', 'expert', 'researcher', 'master') THEN category

@@ -96,8 +96,29 @@ final class SiteController
         if ($action !== 'staff') {
             return '';
         }
-        $v = static fn(string $k): string => is_string($_GET[$k] ?? null) ? (string)$_GET[$k] : '';
-        return 'f:' . $v('position') . '|' . $v('category');
+        [$pos, $cat] = $this->staffFilters(Staff::published());
+        return 'f:' . $pos . '|' . $cat;
+    }
+
+    /**
+     * Нормализованные фильтры педагогов: неизвестные значения -> '' (без фильтра), чтобы мусорный параметр не плодил кэш.
+     * @return array{0:string,1:string}
+     */
+    private function staffFilters(array $all): array
+    {
+        $reqPos = is_string($_GET['position'] ?? null) ? (string)$_GET['position'] : '';
+        $reqCat = is_string($_GET['category'] ?? null) ? (string)$_GET['category'] : '';
+        $pos = '';
+        $cat = '';
+        foreach ($all as $s) {
+            if ($reqPos !== '' && (string)$s['position'] === $reqPos) {
+                $pos = $reqPos;
+            }
+            if ($reqCat !== '' && $s['category'] === $reqCat && in_array($reqCat, Staff::CATEGORIES, true)) {
+                $cat = $reqCat;
+            }
+        }
+        return [$pos, $cat];
     }
 
     private function headers(): void
@@ -184,10 +205,7 @@ final class SiteController
                 $cats[(string)$s['category']] = tt('staff.cat.' . $s['category']);
             }
         }
-        $reqPos = is_string($_GET['position'] ?? null) ? (string)$_GET['position'] : '';
-        $reqCat = is_string($_GET['category'] ?? null) ? (string)$_GET['category'] : '';
-        $pos = isset($positions[$reqPos]) ? $reqPos : '';
-        $cat = isset($cats[$reqCat]) ? $reqCat : '';
+        [$pos, $cat] = $this->staffFilters($all);
         $leaders = [];
         $teachers = [];
         foreach ($all as $s) {

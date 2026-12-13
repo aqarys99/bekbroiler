@@ -188,6 +188,7 @@ final class Installer
             'env'       => 'production',
             'debug'     => false,
             'base_path' => $basePath,
+            'site_url'  => SiteUrl::fromRequest(),
         ]);
         $php = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($config, true) . ";\n";
         self::writeFile($file, $php);

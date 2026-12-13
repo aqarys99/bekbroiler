@@ -8,6 +8,8 @@ use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Flash;
 use App\Core\LoginThrottle;
+use App\Core\Logger;
+use App\Core\SiteUrl;
 use App\Core\Mailer;
 use App\Core\UserValidator;
 use App\Core\View;
@@ -41,13 +43,29 @@ final class PasswordResetController extends BaseController
         if ($left > 0 || $slot === null) {
             return $this->forgotForm(429, $email, t('auth.reset.locked', ['minutes' => (int)ceil($left / 60)]), false);
         }
+        $started = microtime(true);
         $user = User::findByEmail($email);
-        if ($user !== null && (int)$user['is_active'] === 1) {
+        $base = SiteUrl::base();
+        if ($base === null) {
+            Logger::error('Сброс пароля: не задан адрес сайта (site_url) и Host не в allowed_hosts, письмо не отправлено');
+        } elseif ($user !== null && (int)$user['is_active'] === 1) {
             $token = PasswordReset::issue((int)$user['id']);
-            $link = $this->absoluteUrl(admin_url('/reset/' . $token));
+            $link = $base . admin_url('/reset/' . $token);
             $body = t('auth.reset.mail.body', ['name' => $user['name'], 'link' => $link, 'site' => $this->siteName()]);
-            Mailer::send((string)$user['email'], t('auth.reset.mail.subject', ['site' => $this->siteName()]), $body, $this->siteName());
+            $to = (string)$user['email'];
+            $subject = t('auth.reset.mail.subject', ['site' => $this->siteName()]);
+            $site = $this->siteName();
             Audit::log((int)$user['id'], 'password_reset_request', 'user', (int)$user['id']);
+            // письмо уходит после ответа: время ответа не зависит от существования адреса
+            self::afterResponse(static function () use ($to, $subject, $body, $site): void {
+                Mailer::send($to, $subject, $body, $site);
+            });
+        }
+        if (PHP_SAPI !== 'cli') {
+            $left = 0.4 - (microtime(true) - $started);
+            if ($left > 0) {
+                usleep((int)($left * 1_000_000));
+            }
         }
         // одинаковый ответ в любом случае
         return $this->forgotForm(200, '', null, true);
@@ -120,13 +138,18 @@ final class PasswordResetController extends BaseController
         ], 'layouts/auth');
     }
 
-    private function absoluteUrl(string $path): string
+    /** В CLI (тесты) выполняется сразу, на веб-сервере — после отправки ответа клиенту. */
+    private static function afterResponse(callable $fn): void
     {
-        $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
-        if ($host === '' || !preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/', $host)) {
-            $host = 'localhost';
+        if (PHP_SAPI === 'cli') {
+            $fn();
+            return;
         }
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-        return ($https ? 'https' : 'http') . '://' . $host . $path;
+        register_shutdown_function(static function () use ($fn): void {
+            if (function_exists('fastcgi_finish_request')) {
+                @fastcgi_finish_request();
+            }
+            $fn();
+        });
     }
 }

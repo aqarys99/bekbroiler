@@ -338,7 +338,15 @@ final class HomePage
         if ($u === '' || strlen($u) > 300 || preg_match('/[\s\x00-\x1f<>"\']/u', $u)) {
             return false;
         }
-        return (bool)preg_match('~^(/(?!/)|https?://[^/\s]+)~i', $u);
+        if ($u[0] === '/') {
+            // внутренний путь: не «//host» и не «/\host» (браузер читает обратный слэш как «/»)
+            return !str_starts_with($u, '//') && !str_contains($u, '\\');
+        }
+        if (!preg_match('~^https?://~i', $u) || str_contains($u, '\\')) {
+            return false;
+        }
+        $p = parse_url($u);
+        return $p !== false && !isset($p['user']) && isset($p['host']) && $p['host'] !== '';
     }
 
     /** @return string[] */

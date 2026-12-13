@@ -29,6 +29,8 @@ DELETE FROM pages WHERE slug = 'attestatsiya'
   AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.page_id = pages.id) AND trim(body) = '' AND trim(body_kk) = '';
 UPDATE pages SET slug = 'attestatsiya-dokumenty' WHERE slug = 'attestatsiya'
   AND NOT EXISTS (SELECT 1 FROM pages x WHERE x.slug = 'attestatsiya-dokumenty');
+-- «attestatsiya-dokumenty» уже занят: непустая страница получает свободный уникальный адрес
+UPDATE pages SET slug = 'attestatsiya-dokumenty-' || id WHERE slug = 'attestatsiya';
 
 -- Краткое описание подраздела (карточка на странице «Аттестация»)
 ALTER TABLE pages ADD COLUMN description TEXT NOT NULL DEFAULT '';

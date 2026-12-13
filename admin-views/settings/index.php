@@ -69,6 +69,7 @@ $isPreset = isset($colorNames[$curColor]);
     <section class="card settings__sec">
       <h2><?= e(t('settings.sec.disk')) ?></h2>
       <p class="field__hint" data-testid="settings-disk-line"><?= e($diskLine) ?></p>
+      <?php if (can('settings_tech', 'edit')) { $text('site_url', t('settings.site_url'), ['max' => 200, 'placeholder' => 'https://', 'inputmode' => 'url', 'hint' => t('settings.site_url.hint')]); } ?>
       <?php if (can('settings_tech', 'edit')) { $text('disk_quota_mb', t('settings.disk_quota'), ['inputmode' => 'decimal', 'max' => 12, 'hint' => t('settings.disk_quota.hint')]); } ?>
     </section>
   </div>

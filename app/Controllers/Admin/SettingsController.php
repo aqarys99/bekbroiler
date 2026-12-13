@@ -20,7 +20,7 @@ final class SettingsController extends BaseController
         'site_name', 'full_name', 'full_name_kk', 'director', 'director_kk', 'founded_year', 'capacity', 'work_hours',
         'license_number', 'license_date', 'bin', 'disk_quota_mb', 'theme', 'default_lang', 'address', 'address_kk',
         'email', 'whatsapp', 'instagram', 'facebook', 'youtube', 'telegram', 'twogis',
-        'yandex_url', 'yandex_oid', 'yandex_ll', 'feedback_email', 'mail_from',
+        'yandex_url', 'yandex_oid', 'yandex_ll', 'feedback_email', 'mail_from', 'site_url',
     ];
 
     public function show(array $params = []): string
@@ -75,7 +75,7 @@ final class SettingsController extends BaseController
         $values = $res['values'];
         $values['disk_quota_mb'] = $values['disk_quota_mb'] === '' ? null : (float)$values['disk_quota_mb'];
         if (!Permissions::can($user, 'settings_tech', 'edit')) {
-            unset($values['theme'], $values['disk_quota_mb'], $values['sections_off']);
+            unset($values['theme'], $values['disk_quota_mb'], $values['site_url'], $values['sections_off']);
         }
         $oldFavicon = Favicon::sourceId();
         Settings::setMany($values);

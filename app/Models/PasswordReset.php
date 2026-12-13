@@ -9,19 +9,24 @@ use App\Core\Database;
 final class PasswordReset
 {
     public const TTL = 3600;
+    public const MAX_ACTIVE = 5;
 
     public static function hash(string $token): string
     {
         return hash('sha256', $token);
     }
 
-    /** Выдать новый токен (прежние неиспользованные у пользователя аннулируются). Возвращает токен для письма. */
+    /** Выдать новый токен (прежние действующие остаются, не больше MAX_ACTIVE). Возвращает токен для письма. */
     public static function issue(int $userId, ?int $now = null): string
     {
         $now ??= time();
         $token = bin2hex(random_bytes(24));
-        Database::query('DELETE FROM password_resets WHERE user_id = ?', [$userId]);
+        // действующие токены не стираем (чужой запрос не должен гасить ссылку из письма); все гасятся после успешного сброса
         Database::query('DELETE FROM password_resets WHERE expires_at < ?', [gmdate('Y-m-d H:i:s', $now - 86400)]);
+        Database::query(
+            'DELETE FROM password_resets WHERE user_id = ? AND id NOT IN (SELECT id FROM password_resets WHERE user_id = ? ORDER BY id DESC LIMIT ?)',
+            [$userId, $userId, self::MAX_ACTIVE - 1]
+        );
         Database::insert('password_resets', [
             'user_id'    => $userId,
             'token_hash' => self::hash($token),

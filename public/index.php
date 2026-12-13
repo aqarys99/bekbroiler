@@ -44,10 +44,15 @@ if (!is_file(\App\Core\Config::dbPath())) {
 // чтобы при сбое можно было вернуться. Данные, config/config.php и uploads миграции не затрагивают.
 $migrator = new Migrator();
 if ($migrator->pending() !== []) {
-    try {
-        \App\Core\Backup::createDbBackup();
-    } catch (\Throwable $e) {
-        \App\Core\Logger::warning('Копия базы перед миграциями не создана', ['error' => $e->getMessage()]);
+    // одна копия на набор ожидающих миграций: если миграция падает, повторные запросы копию не плодят
+    $marker = \App\Core\Config::storageDir() . '/.premigrate-' . substr(sha1(implode('|', $migrator->pending())), 0, 16);
+    if (!is_file($marker)) {
+        try {
+            \App\Core\Backup::createDbBackup();
+            @file_put_contents($marker, gmdate('c'));
+        } catch (\Throwable $e) {
+            \App\Core\Logger::warning('Копия базы перед миграциями не создана', ['error' => $e->getMessage()]);
+        }
     }
     $migrator->migrate();
 }

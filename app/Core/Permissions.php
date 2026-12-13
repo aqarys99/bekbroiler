@@ -49,7 +49,7 @@ final class Permissions
     ];
 
     /** Ключи настроек сайта, которые меняет только superadmin. */
-    public const TECH_SETTINGS = ['theme', 'disk_quota_mb'];
+    public const TECH_SETTINGS = ['theme', 'disk_quota_mb', 'site_url'];
 
     public static function roleOf(array|string|null $who): string
     {

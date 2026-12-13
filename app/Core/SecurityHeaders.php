@@ -15,7 +15,7 @@ final class SecurityHeaders
         }
         if ($yandex) {
             // живая карта Яндекс: виджет на yandex.kz / yandex.ru (адрес берётся из настройки «Яндекс Карты»)
-            array_push($frames, 'https://yandex.kz', 'https://yandex.ru', 'https://yandex.com');
+            array_push($frames, 'https://yandex.kz', 'https://yandex.ru', 'https://yandex.com', 'https://yandex.by', 'https://yandex.uz');
         }
         $csp = [
             "default-src 'self'",

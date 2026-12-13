@@ -7,6 +7,8 @@ return [
     'debug'     => false,
     'base_path' => '',             // для сайта в подпапке: '/sadik' (без слеша в конце)
     'admin_path' => 'admin',
+    'site_url'  => '',             // https://domen.kz — адрес сайта для писем (пишет установщик; superadmin правит в настройках)
+    'allowed_hosts' => [],         // допустимые Host, если site_url не задан
     'timezone'  => 'Asia/Almaty',
     'locale'    => 'ru',
     'db'        => [

@@ -32,6 +32,7 @@ final class RolesTest extends AuthTestCase
         $this->adminId = User::create('Заведующая', 'admin', 'Admin-pass-2026', 'admin', 'zav@example.kz');
         Database::query('UPDATE users SET email = ? WHERE id = ?', ['edit@example.kz', $this->editorId]);
         $this->mails = [];
+        \App\Core\Config::set(['site_url' => 'https://sad.kz']);
         Mailer::setTransport(function (string $to, string $subj, string $body, string $h): bool {
             $this->mails[] = [$to, $subj, (string)base64_decode($body)];
             return true;
@@ -427,14 +428,14 @@ final class RolesTest extends AuthTestCase
         $this->assertNotNull(PasswordReset::findValid($token), 'токен не сгорел от ошибки в форме');
     }
 
-    public function testNewRequestInvalidatesOldToken(): void
+    public function testNewRequestKeepsOldTokenValid(): void
     {
         $this->forgot('zav@example.kz');
         $old = $this->tokenFromMail();
         $this->forgot('zav@example.kz');
         $new = $this->tokenFromMail();
         $this->assertNotSame($old, $new);
-        $this->assertNull(PasswordReset::findValid($old));
+        $this->assertNotNull(PasswordReset::findValid($old), 'чужой повторный запрос не гасит ссылку из письма');
         $this->assertNotNull(PasswordReset::findValid($new));
     }
 

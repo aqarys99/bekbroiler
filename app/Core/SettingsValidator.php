@@ -146,6 +146,15 @@ final class SettingsValidator
                 $err[$k] = t('settings.error.email');
             }
         }
+        $v['site_url'] = $str('site_url');
+        if ($v['site_url'] !== '') {
+            $n = SiteUrl::normalize($v['site_url']);
+            if ($n === null) {
+                $err['site_url'] = t('settings.error.site_url');
+            } else {
+                $v['site_url'] = $n;
+            }
+        }
         // Яндекс Карты: ссылка на организацию (+ необязательные oid и координаты для коротких ссылок)
         $v['yandex_url'] = $str('yandex_url');
         if ($v['yandex_url'] !== '' && !YandexMap::isYandexUrl($v['yandex_url'])) {
