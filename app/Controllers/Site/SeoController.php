@@ -42,6 +42,9 @@ final class SeoController
                 $items[] = [$path, null];
             }
         }
+        if (Database::fetchValue("SELECT 1 FROM pages WHERE kind = 'attestation' AND is_published = 1 LIMIT 1") !== null) {
+            $items[] = ['/attestatsiya', null];
+        }
         $items[] = ['/kontakty', null];
         $now = Clock::nowUtc()->format(Clock::FORMAT);
         foreach (Database::fetchAll("SELECT slug, COALESCE(updated_at, published_at) AS d FROM news WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC LIMIT 5000", [$now]) as $r) {

@@ -23,7 +23,7 @@ final class PagesMenuTest extends TestCase
         $main = MenuItem::tree('main');
         $titles = array_map(static fn(array $i): string => (string)($i['type'] === 'group' ? $i['title_ru'] : ($i['page_title'] ?? $i['section_key'])), $main);
         $this->assertSame(['home', 'О нас', 'Аттестация', 'news', 'gallery', 'staff', 'contacts'], $titles);
-        $this->assertCount(7, $main[2]['children']);
+        $this->assertCount(6, $main[2]['children']);
         $this->assertNotNull(Database::fetch("SELECT 1 FROM pages WHERE slug = 'monitoring'"));
         $this->assertCount(6, MenuItem::tree('footer'));
     }

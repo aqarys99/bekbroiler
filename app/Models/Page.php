@@ -12,9 +12,10 @@ final class Page
 {
     public const BODY_MAX = 60000;
     public const SCHEDULE_MAX = 30;
+    public const PHOTOS_MAX = 100;
     /** Адреса, занятые маршрутами сайта и служебными папками. */
     public const RESERVED = ['kk', 'admin', 'theme', 'themes', 'uploads', 'assets', 'storage', 'install', 'novosti', 'pedagogi', 'gruppy',
-        'fotogalereya', 'video', 'dokumenty', 'dostizheniya', 'otzyvy', 'kontakty', 'sitemap', 'robots', 'public', 'app', 'vendor'];
+        'fotogalereya', 'attestatsiya', 'video', 'dokumenty', 'dostizheniya', 'otzyvy', 'kontakty', 'sitemap', 'robots', 'public', 'app', 'vendor'];
 
     public static function find(int $id): ?array
     {
@@ -90,11 +91,17 @@ final class Page
     {
         return (int)Database::immediate(static function () use ($data): int {
             $sort = (int)Database::fetchValue('SELECT COALESCE(MAX(sort), 0) FROM pages') + 1;
-            return Database::insert('pages', [
+            $id = Database::insert('pages', [
                 'slug' => $data['slug'], 'title' => $data['title'], 'title_kk' => $data['title_kk'],
                 'body' => $data['body'], 'body_kk' => $data['body_kk'], 'is_published' => $data['is_published'], 'sort' => $sort,
                 'kind' => ($data['kind'] ?? 'regular') === 'attestation' ? 'attestation' : 'regular',
+                'description' => (string)($data['description'] ?? ''), 'description_kk' => (string)($data['description_kk'] ?? ''),
+                'album_id' => $data['album_id'] ?? null,
             ]);
+            if (!empty($data['photos'])) {
+                self::setPhotos($id, $data['photos']);
+            }
+            return $id;
         });
     }
 
@@ -111,7 +118,12 @@ final class Page
             if ($row === null) {
                 return null;
             }
-            $mediaIds = array_map('intval', array_column(Database::fetchAll('SELECT media_id FROM documents WHERE page_id = ?', [$id]), 'media_id'));
+            foreach (Database::fetchAll('SELECT media_id, pdf_media_id FROM documents WHERE page_id = ?', [$id]) as $d) {
+                $mediaIds[] = (int)$d['media_id'];
+                if ($d['pdf_media_id'] !== null) {
+                    $mediaIds[] = (int)$d['pdf_media_id'];
+                }
+            }
             MenuItem::detachPage($id);
             Database::query('DELETE FROM pages WHERE id = ?', [$id]);
             if ($audit !== null) {
@@ -148,7 +160,7 @@ final class Page
     public static function publishedAttestation(): array
     {
         return Database::fetchAll(
-            "SELECT p.id, p.slug, p.title, p.title_kk,
+            "SELECT p.id, p.slug, p.title, p.title_kk, p.description, p.description_kk,
                     (SELECT COUNT(*) FROM documents d WHERE d.page_id = p.id AND d.is_published = 1) AS docs_count
              FROM pages p WHERE p.kind = 'attestation' AND p.is_published = 1 ORDER BY p.sort, p.id"
         );
@@ -186,6 +198,14 @@ final class Page
             }
         }
         $d['is_published'] = !empty($in['is_published']) ? 1 : 0;
+        $albumId = is_string($in['album_id'] ?? null) && preg_match('/^\d{1,9}$/', $in['album_id']) ? (int)$in['album_id'] : 0;
+        $d['album_id'] = $albumId > 0 && Database::fetchValue('SELECT 1 FROM albums WHERE id = ?', [$albumId]) !== null ? $albumId : null;
+        $photos = Media::parseIds($in['photos'] ?? []);
+        $found = Media::findMany($photos);
+        $d['photos'] = array_values(array_filter($photos, static fn(int $m): bool => isset($found[$m]) && $found[$m]['type'] === 'image'));
+        if (count($d['photos']) > self::PHOTOS_MAX) {
+            $err['photos'] = t('pages.error.photos_many', ['max' => self::PHOTOS_MAX]);
+        }
         $slug = strtolower($str('slug'));
         if ($slug === '') {
             $slug = self::uniqueSlug(self::slugFromTitle($d['title']), $id);
@@ -228,9 +248,10 @@ final class Page
     {
         Database::immediate(static function () use ($id, $data, $schedule): void {
             Database::query(
-                "UPDATE pages SET slug = ?, title = ?, title_kk = ?, body = ?, body_kk = ?, is_published = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
-                [$data['slug'], $data['title'], $data['title_kk'], $data['body'], $data['body_kk'], $data['is_published'], $id]
+                "UPDATE pages SET slug = ?, title = ?, title_kk = ?, body = ?, body_kk = ?, is_published = ?, album_id = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
+                [$data['slug'], $data['title'], $data['title_kk'], $data['body'], $data['body_kk'], $data['is_published'], $data['album_id'] ?? null, $id]
             );
+            self::setPhotos($id, $data['photos'] ?? []);
             if ($schedule !== null) {
                 Database::query('DELETE FROM schedule_items');
                 foreach ($schedule as $pos => $r) {
@@ -238,6 +259,41 @@ final class Page
                 }
             }
         });
+    }
+
+    /** Набор фото страницы (из медиатеки) в нужном порядке. */
+    public static function setPhotos(int $id, array $mediaIds): void
+    {
+        Database::query('DELETE FROM page_photos WHERE page_id = ?', [$id]);
+        foreach (array_values(array_unique(array_map('intval', $mediaIds))) as $i => $mid) {
+            Database::query('INSERT INTO page_photos (page_id, media_id, sort) VALUES (?, ?, ?)', [$id, $mid, $i + 1]);
+        }
+    }
+
+    /** @return int[] id фото страницы по порядку */
+    public static function photoIds(int $id): array
+    {
+        return array_map('intval', array_column(Database::fetchAll('SELECT media_id FROM page_photos WHERE page_id = ? ORDER BY sort', [$id]), 'media_id'));
+    }
+
+    /** Фото для сайта: сначала выбранный (опубликованный) альбом, затем набор фото страницы. @return array<int,array> строки media (+caption) */
+    public static function gallery(array $row): array
+    {
+        $out = [];
+        $seen = [];
+        if (!empty($row['album_id'])) {
+            $a = Database::fetch('SELECT id FROM albums WHERE id = ? AND is_published = 1', [$row['album_id']]);
+            foreach ($a !== null ? Album::photos((int)$a['id']) : [] as $ph) {
+                $seen[(int)$ph['id']] = true;
+                $out[] = $ph;
+            }
+        }
+        foreach (Database::fetchAll('SELECT m.*, \'\' AS caption FROM page_photos pp JOIN media m ON m.id = pp.media_id WHERE pp.page_id = ? ORDER BY pp.sort', [$row['id']]) as $ph) {
+            if (!isset($seen[(int)$ph['id']])) {
+                $out[] = $ph;
+            }
+        }
+        return $out;
     }
 
     public static function setPublished(int $id, bool $on): void

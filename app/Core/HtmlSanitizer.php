@@ -11,7 +11,7 @@ use DOMNode;
 /** Единственная граница безопасности для HTML из редактора (I-30). Белый список, идемпотентно. */
 final class HtmlSanitizer
 {
-    private const ALLOWED = ['p', 'br', 'strong', 'em', 'h2', 'ul', 'ol', 'li', 'a', 'img'];
+    private const ALLOWED = ['p', 'br', 'strong', 'em', 'h2', 'ul', 'ol', 'li', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td'];
     private const RENAME = ['b' => 'strong', 'i' => 'em', 'h1' => 'h2', 'h3' => 'h2', 'h4' => 'h2', 'h5' => 'h2', 'h6' => 'h2'];
     private const DROP = ['script', 'style', 'iframe', 'object', 'embed', 'video', 'audio', 'form', 'input', 'textarea',
         'select', 'button', 'svg', 'math', 'template', 'noscript', 'head', 'title', 'meta', 'link'];
@@ -154,7 +154,7 @@ final class HtmlSanitizer
 
     private function hasBlock(DOMElement $el): bool
     {
-        foreach (['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li'] as $t) {
+        foreach (['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'table'] as $t) {
             if ($el->getElementsByTagName($t)->length > 0) {
                 return true;
             }

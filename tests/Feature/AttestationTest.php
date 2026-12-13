@@ -46,7 +46,8 @@ final class AttestationTest extends TestCase
     public function testMigrationMarksAttestationPages(): void
     {
         $this->assertSame('regular', Database::fetchValue("SELECT kind FROM pages WHERE slug = 'o-nas'"));
-        foreach (['attestatsiya', 'monitoring', 'perspektivnyy-plan', 'godovoy-plan', 'otchety'] as $slug) {
+        $this->assertNull(Database::fetchValue("SELECT id FROM pages WHERE slug = 'attestatsiya'"), 'пустая дубль-страница удалена миграцией');
+        foreach (['monitoring', 'perspektivnyy-plan', 'godovoy-plan', 'otchety'] as $slug) {
             $this->assertSame('attestation', Database::fetchValue('SELECT kind FROM pages WHERE slug = ?', [$slug]), $slug);
         }
         $this->assertCount(0, array_filter(Page::search(), static fn(array $p): bool => $p['kind'] !== 'regular'));
@@ -122,7 +123,7 @@ final class AttestationTest extends TestCase
         $docs = \App\Models\Document::all($id);
         $this->assertSame(['План первый', 'Годовой план 2026', 'Docx', 'из пачки файл'], array_column($docs, 'title'));
         $this->assertSame('book', $docs[0]['view_mode']);
-        $this->assertSame('reader', $docs[2]['view_mode']);
+        $this->assertSame('download', $docs[2]['view_mode'], 'Word без PDF-версии — только скачивание');
         $this->assertSame([1, 2, 3, 4], array_map('intval', array_column($docs, 'sort')));
     }
 

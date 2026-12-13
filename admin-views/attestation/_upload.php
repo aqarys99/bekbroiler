@@ -31,8 +31,9 @@ $tplRow = static function (?array $rowPrefill = null) use ($accept, $checkItems)
   <template data-role="tpl"><?= $tplRow() ?></template>
   <div class="att-add-row">
     <button type="button" class="btn btn--md btn--ghost" data-role="add" hidden data-testid="att-add-row"><?= e(t('attestation.row.add')) ?></button>
-    <label class="att-multi"><span><?= e(t('attestation.row.multi')) ?></span>
-      <input class="input" type="file" name="multi[]" multiple accept="<?= e($accept) ?>" data-role="multi" data-testid="att-multi"></label>
+    <label class="btn btn--md btn--ghost att-multi" data-testid="att-multi-label"><span><?= e(t('attestation.row.multi')) ?></span>
+      <input class="sr-only" type="file" name="multi[]" multiple accept="<?= e($accept) ?>" data-role="multi" data-testid="att-multi"></label>
+    <span class="field__hint att-multi__hint"><?= e(t('attestation.row.multi_hint')) ?></span>
   </div>
   <p class="field__error" data-role="summary" hidden data-testid="att-summary"></p>
 </section>

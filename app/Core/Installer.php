@@ -85,6 +85,8 @@ final class Installer
                 return $id;
             });
 
+            \App\Models\StarterContent::apply();
+
             self::writeConfig($configFile, $basePath);
             self::writeFile(self::lockFile(), json_encode([
                 'installed_at' => gmdate('Y-m-d H:i:s'),

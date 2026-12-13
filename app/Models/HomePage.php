@@ -319,16 +319,6 @@ final class HomePage
         }
         $about = self::about();
         $links = self::links();
-        foreach ($links as &$l) {
-            // «Аттестация» по умолчанию ведёт на первую страницу аттестации, если страницы с таким адресом нет
-            if ($l['url'] === '/attestatsiya' && Page::published('attestatsiya') === null) {
-                $att = Page::publishedAttestation();
-                if ($att) {
-                    $l['url'] = '/' . $att[0]['slug'];
-                }
-            }
-        }
-        unset($l);
         return [
             'order' => $order,
             'slides' => in_array('slider', $order, true) ? HomeSlide::published() : [],

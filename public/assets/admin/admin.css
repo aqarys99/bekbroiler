@@ -663,8 +663,9 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .att-more summary{cursor:pointer;color:var(--accent);font-size:14px;min-height:32px;display:flex;align-items:center}
 .att-more__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
 .att-add-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
-.att-multi{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
-.att-multi input{font-weight:400;max-width:100%}
+.att-multi{cursor:pointer}
+.att-multi:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.att-multi__hint{align-self:center}
 .att-actions{margin-top:20px}
 .att-rows.is-busy{opacity:.85}
 @media (max-width:599px){.att-pick{flex:1 1 100%}.att-row__title{flex:1 1 100%}}
@@ -689,3 +690,14 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .album-grid--sortable .album-card{cursor:grab}
 .album-grid li.is-dragging{opacity:.4}
 .album-grid li.is-over .album-card{border-color:var(--accent);border-style:dashed}
+
+/* Блоки файлов, галерея страницы, таблицы в редакторе (ТЗ §3) */
+.doc-row__desc{margin-top:4px;color:#5B6475;font-size:13px}
+.page-docs__foot{margin-top:14px}
+.doc-block{display:flex;flex-direction:column;gap:14px}
+.doc-pdfver{margin-top:16px}
+.page-gallery{border-top:1px solid #E2E5EA;padding-top:16px}
+.editor__area table,.editor__area{--tb:#E2E5EA}
+.editor__area table{border-collapse:collapse;width:100%;margin:0 0 10px}
+.editor__area th,.editor__area td{border:1px solid var(--tb);padding:6px 8px;min-width:48px;vertical-align:top}
+.editor__area th{background:#F4F5F7;text-align:left}

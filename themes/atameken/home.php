@@ -27,11 +27,7 @@ $allStaff = Staff::published();
 $albums = array_slice(Album::published(), 0, 4);
 $attPages = Page::publishedAttestation();
 $achievements = array_slice(Achievement::published(), 0, 3);
-$attLink = '';
-foreach ($attPages as $ap) {
-    if ($ap['slug'] === 'attestatsiya') { $attLink = surl('/' . $ap['slug']); }
-}
-if ($attLink === '' && $attPages) { $attLink = surl('/' . $attPages[0]['slug']); }
+$attLink = $attPages ? surl('/attestatsiya') : '';
 $aboutLink = isset($site['pages']['o-nas']) ? surl('/o-nas') : '';
 
 // цифры: группы и дети — из таблицы групп, педагоги — из списка педагогов, год — из настроек
@@ -259,9 +255,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
       </div>
       <div class="at-doc__meta"><b><?= e(loc($featured, 'title')) ?></b><small><?= e($featured['ext']) ?><?= !empty($featured['doc_date']) ? ' · ' . e(atm_date((string)$featured['doc_date'])) : '' ?></small></div>
       <div class="at-doc__act">
-        <?php if ($featured['view_mode'] === 'book' && $featured['ext'] === 'PDF'): ?><a class="at-btn at-btn--accent at-btn--sm" href="<?= e(surl('/dokumenty/' . (int)$featured['id'])) ?>" data-testid="home-doc-book"><?= atm_icon('book', 18) ?><?= e(tt('att.book')) ?></a><?php endif; ?>
-        <a class="at-btn at-btn--teal at-btn--sm" href="<?= e(surl('/dokumenty/' . (int)$featured['id'])) ?>" data-testid="home-doc-read"><?= atm_icon('reader', 18) ?><?= e(tt('att.read')) ?></a>
-        <a class="at-btn at-btn--soft at-btn--sm" href="<?= e($featured['url']) ?>" download data-testid="home-doc-download"><?= atm_icon('download', 18) ?><?= e(tt('att.download')) ?></a>
+        <?php if ($featured['mode'] === 'book'): ?><a class="at-btn at-btn--accent at-btn--sm" href="<?= e($featured['view_url']) ?>" data-testid="home-doc-book"><?= atm_icon('book', 18) ?><?= e(tt('att.book')) ?></a><?php endif; ?>
+        <a class="at-btn at-btn--teal at-btn--sm" href="<?= e($featured['view_url']) ?>" data-testid="home-doc-read"><?= atm_icon('reader', 18) ?><?= e(tt('att.read')) ?></a>
+        <?php if ($featured['can_download']): ?><a class="at-btn at-btn--soft at-btn--sm" href="<?= e($featured['url']) ?>" data-testid="home-doc-download"><?= atm_icon('download', 18) ?><?= e(tt('att.download')) ?></a><?php endif; ?>
       </div>
     </div>
     <?php endif; ?>

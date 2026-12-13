@@ -1,5 +1,5 @@
 <?php
-/** Текстовая страница и страница аттестации. @var array $row @var string $heading @var string $body @var array $docs */
+/** Текстовая страница и страница аттестации. @var array $row @var string $heading @var string $body @var array $docs @var array $gallery */
 use App\Models\Page;
 use App\Site\Theme;
 
@@ -28,7 +28,17 @@ if ($isAtt) {
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
-  <?php if ($docs || $isAtt || !$hasBody): ?>
+  <?php if (!empty($gallery)): ?>
+  <div class="at-pgallery" data-testid="page-gallery">
+    <h2><?= e(tt('page.gallery')) ?></h2>
+    <div class="at-photos at-photos--album">
+      <?php foreach ($gallery as $ph): $cap = trim((string)($ph['caption'] ?? '')) !== '' ? (string)$ph['caption'] : (string)$ph['alt']; ?>
+        <a href="<?= e(media_url($ph, 'large', 'jpg')) ?>" data-lb="page" data-caption="<?= e($cap) ?>" data-testid="page-gallery-photo"><?= media_picture($ph, 'thumb', ['alt' => $cap, 'sizes' => '(max-width: 600px) 50vw, 280px']) ?></a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <?php endif; ?>
+  <?php if ($docs || $isAtt || (!$hasBody && empty($gallery))): ?>
   <div class="at-docs" data-testid="page-docs">
     <?php if (!$isAtt && $docs): ?><h2><?= e(tt('page.docs')) ?></h2><?php endif; ?>
     <?php if (!$docs): ?><p class="at-empty" data-testid="page-docs-empty"><?= e(tt('page.docs_empty')) ?></p><?php endif; ?>
@@ -39,14 +49,15 @@ if ($isAtt) {
         <span class="at-dcard__main">
           <b data-testid="page-doc-title"><?= e(loc($d, 'title')) ?></b>
           <small><?= e($d['ext']) ?><?= !empty($d['doc_date']) ? ' · ' . e(atm_date((string)$d['doc_date'])) : '' ?></small>
+          <?php $dd = trim(loc($d, 'description')); if ($dd !== ''): ?><span class="at-dcard__desc" data-testid="page-doc-desc"><?= e($dd) ?></span><?php endif; ?>
         </span>
         <span class="at-dcard__act">
           <?php if ($d['can_view']): ?>
-            <a class="at-btn at-btn--accent at-btn--sm" href="<?= e(surl('/dokumenty/' . (int)$d['id'])) ?>" data-testid="page-doc-open"><?= atm_icon($d['view_mode'] === 'book' && $d['ext'] === 'PDF' ? 'book' : 'reader', 18) ?><?= e(tt('page.doc_open')) ?></a>
-          <?php else: ?>
-            <a class="at-btn at-btn--accent at-btn--sm" href="<?= e($d['url']) ?>" target="_blank" rel="noopener" data-testid="page-doc-open"><?= atm_icon('external', 18) ?><?= e(tt('page.doc_open')) ?></a>
+            <a class="at-btn at-btn--accent at-btn--sm" href="<?= e($d['view_url']) ?>" data-testid="page-doc-open"><?= atm_icon($d['mode'] === 'book' ? 'book' : 'reader', 18) ?><?= e($d['mode'] === 'book' ? tt('att.book') : tt('att.read')) ?></a>
           <?php endif; ?>
-          <a class="at-btn at-btn--soft at-btn--sm" href="<?= e($d['url']) ?>" download data-testid="page-doc-download"><?= atm_icon('download', 18) ?><?= e(tt('page.doc_download')) ?></a>
+          <?php if ($d['can_download']): ?>
+            <a class="at-btn at-btn--soft at-btn--sm" href="<?= e($d['url']) ?>" data-testid="page-doc-download"><?= atm_icon('download', 18) ?><?= e(tt('page.doc_download')) ?></a>
+          <?php endif; ?>
         </span>
       </div>
     <?php endforeach; ?>

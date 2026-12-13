@@ -118,6 +118,7 @@ return [
     'page.docs_empty' => 'Документов пока нет.',
     'page.doc_open' => 'Открыть',
     'page.doc_download' => 'Скачать',
+    'page.gallery' => 'Фотографии',
 
     'contacts.eyebrow' => 'Контакты',
     'contacts.title' => 'Как нас найти',

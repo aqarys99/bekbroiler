@@ -9,6 +9,7 @@ use App\Core\ErrorHandler;
 use App\Core\Flash;
 use App\Core\Json;
 use App\Core\UploadException;
+use App\Models\Album;
 use App\Models\Document;
 use App\Models\Media;
 use App\Models\Page;
@@ -26,7 +27,7 @@ final class PagesController extends BaseController
 
     public function create(array $params = []): string
     {
-        $old = ['title' => '', 'title_kk' => '', 'slug' => '', 'body' => '', 'body_kk' => '', 'is_published' => 1];
+        $old = ['title' => '', 'title_kk' => '', 'slug' => '', 'body' => '', 'body_kk' => '', 'is_published' => 1, 'album_id' => null, 'photos' => []];
         return $this->form(null, $old, null, [], [], 200);
     }
 
@@ -48,6 +49,7 @@ final class PagesController extends BaseController
         if (Page::isAttestation($row)) {
             redirect(Page::adminUrl($row));
         }
+        $row['photos'] = Page::photoIds((int)$row['id']);
         return $this->form($row, $row, null, [], [], 200);
     }
 
@@ -103,31 +105,27 @@ final class PagesController extends BaseController
         $_POST['page_id'] = (string)$row['id'];
         $prep = Document::prepare($_POST, true);
         $values = [];
-        foreach (['title', 'title_kk', 'checklist_key', 'doc_date', 'valid_until', 'view_mode'] as $k) {
+        foreach (['title', 'title_kk', 'description', 'description_kk', 'checklist_key', 'doc_date', 'valid_until', 'view_mode', 'allow_download'] as $k) {
             $values[$k] = self::post($k);
         }
         $errors = $prep['errors'];
         unset($errors['page_id']);
         $file = is_array($_FILES['file'] ?? null) ? $_FILES['file'] : null;
+        $pdf = is_array($_FILES['pdf_file'] ?? null) ? $_FILES['pdf_file'] : null;
         if ($file === null || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $errors['file'] = t('documents.error.file_required');
         }
         if ($errors) {
-            return $this->form($row, $row, null, [], [], 422, $values, $errors);
+            return $this->form($row, $row + ['photos' => Page::photoIds((int)$row['id'])], null, [], [], 422, $values, $errors);
         }
-        $media = null;
         try {
-            $media = (new DocumentUploader())->handle($file, (int)$user['id'], DocumentUploader::PAGE_TYPES);
-            $id = Document::create($prep['data'], (int)$media['id'], (int)$user['id']);
+            $id = Document::createFromUpload($prep['data'], $file, $pdf, (int)$user['id']);
             Audit::log((int)$user['id'], 'documents.create', 'documents', $id);
         } catch (UploadException $e) {
-            return $this->form($row, $row, null, [], [], $e->status() >= 500 ? 500 : 422, $values, ['file' => $e->userMessage()]);
+            return $this->form($row, $row + ['photos' => Page::photoIds((int)$row['id'])], null, [], [], $e->status() >= 500 ? 500 : 422, $values, ['file' => $e->userMessage()]);
         } catch (\Throwable $e) {
             ErrorHandler::report($e);
-            if ($media !== null) {
-                Document::dropMedia((int)$media['id']);
-            }
-            return $this->form($row, $row, null, [], [], 500, $values, ['file' => t('documents.error.save')]);
+            return $this->form($row, $row + ['photos' => Page::photoIds((int)$row['id'])], null, [], [], 500, $values, ['file' => t('documents.error.save')]);
         }
         Flash::set('success', 'documents.flash.created');
         redirect(admin_url('/pages/' . (int)$row['id']) . '#page-docs');
@@ -155,6 +153,8 @@ final class PagesController extends BaseController
         }
         $old['body'] = self::post('body');
         $old['body_kk'] = self::post('body_kk');
+        $old['album_id'] = $data['album_id'] ?? null;
+        $old['photos'] = $data['photos'] ?? [];
         return $old;
     }
 
@@ -181,7 +181,7 @@ final class PagesController extends BaseController
         if (!$isNew) {
             $docs = DocumentsController::decorate(Document::all((int)$row['id']));
             if ($docValues === null) {
-                $docValues = ['title' => '', 'title_kk' => '', 'checklist_key' => '', 'doc_date' => '', 'valid_until' => '', 'view_mode' => 'reader'];
+                $docValues = ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'checklist_key' => '', 'doc_date' => '', 'valid_until' => '', 'view_mode' => 'reader', 'allow_download' => '1'];
                 foreach (Document::checklistItems() as $c) {
                     if ($c['key'] === $checklist) {
                         $docValues['checklist_key'] = $checklist;
@@ -199,6 +199,14 @@ final class PagesController extends BaseController
             'docs' => $docs, 'docValues' => $docValues ?? [], 'docErrors' => $docErrors,
             'docOpen' => $docErrors !== [] || $checklist !== '',
             'checkItems' => Document::checklistItems(),
+            'albums' => Album::options(),
+            'mfPhotos' => [
+                'name' => 'photos', 'label' => t('pages.photos.title'), 'multiple' => true, 'sortable' => true,
+                'values' => Media::pickerValues(array_map('intval', (array)($old['photos'] ?? []))),
+                'upload' => ['url' => admin_url('/media/upload'), 'maxBytes' => Media::maxUploadBytes(), 'maxSide' => (int)config('media.client_max_side', 2560),
+                    'quality' => (float)config('media.client_quality', 0.85), 'csrf' => csrf_token()],
+                'pickerUrl' => admin_url('/media/picker'), 'maxLabel' => format_bytes(Media::maxUploadBytes()),
+            ],
             'maxLabel' => format_bytes(min(Media::maxUploadBytes(), DocumentUploader::MAX_BYTES)),
             'accept' => '.' . implode(',.', DocumentUploader::PAGE_TYPES),
         ], $status);

@@ -26,7 +26,7 @@ final class AttestationController extends BaseController
 
     public function create(array $params = []): string
     {
-        return $this->form(null, ['title' => '', 'title_kk' => '', 'is_published' => 1, 'in_menu' => 1], []);
+        return $this->form(null, ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'is_published' => 1, 'in_menu' => 1], []);
     }
 
     public function choose(array $params = []): string
@@ -177,7 +177,7 @@ final class AttestationController extends BaseController
 
     private function posted(array $data): array
     {
-        return ['title' => self::post('title'), 'title_kk' => self::post('title_kk'), 'is_published' => $data['is_published'], 'in_menu' => !empty($_POST['in_menu']) ? 1 : 0];
+        return ['title' => self::post('title'), 'title_kk' => self::post('title_kk'), 'description' => self::post('description'), 'description_kk' => self::post('description_kk'), 'is_published' => $data['is_published'], 'in_menu' => !empty($_POST['in_menu']) ? 1 : 0];
     }
 
     private function form(?array $row, array $old, array $errors, int $status = 200): string

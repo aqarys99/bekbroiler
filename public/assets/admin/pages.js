@@ -38,16 +38,6 @@
   cancel.addEventListener('click', function () { show(false); });
   if (!panel.hidden && location.hash === '#page-docs-form') { panel.scrollIntoView({ block: 'nearest' }); }
 
-  // «Открывать как» — только для PDF
-  var file = panel.querySelector('input[type="file"]');
-  var vm = panel.querySelector('[data-viewmode-field]');
-  function syncMode() {
-    var f = file.files && file.files[0];
-    vm.hidden = !(f && /\.pdf$/i.test(f.name));
-  }
-  file.addEventListener('change', syncMode);
-  syncMode();
-
   // порядок перетаскиванием
   var list = root.querySelector('[data-role="list"]');
   var dragged = null;

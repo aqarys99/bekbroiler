@@ -28,6 +28,12 @@ final class SiteMenu
             }
             $x['children'] = $children;
             $x['group'] = $top['type'] === 'group' || ($children !== [] && $x['url'] === '');
+            if ($top['type'] === 'group' && $menu === 'main' && (int)$top['id'] === (int)MenuItem::attestationGroupId(false)) {
+                // группа «Аттестация»: сам пункт ведёт на страницу со всеми подразделами, а подпункты раскрываются списком
+                $x['url'] = surl('/attestatsiya');
+                $x['key'] = 'attestatsiya';
+                $x['group'] = false;
+            }
             $x['active'] = self::isActive($x, $activeKey);
             foreach ($x['children'] as &$c) {
                 $c['active'] = self::isActive($c, $activeKey);

@@ -20,6 +20,14 @@ $err = static fn(string $n): string => !empty($errors[$n]) ? '<span class="field
         <input class="input" type="text" id="att-title-kk" name="title_kk" maxlength="150" value="<?= e((string)$old['title_kk']) ?>" data-role="title_kk" data-testid="att-form-title-kk">
         <?= $err('title_kk') ?>
       </div>
+      <div class="field" data-field="description">
+        <label for="att-desc"><?= e(t('attestation.field.description')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></label>
+        <textarea class="input" id="att-desc" name="description" rows="2" maxlength="300" data-testid="att-form-description"><?= e((string)($old['description'] ?? '')) ?></textarea>
+      </div>
+      <div class="field" data-field="description_kk">
+        <label for="att-desc-kk"><?= e(t('attestation.field.description_kk')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></label>
+        <textarea class="input" id="att-desc-kk" name="description_kk" rows="2" maxlength="300" data-testid="att-form-description-kk"><?= e((string)($old['description_kk'] ?? '')) ?></textarea>
+      </div>
       <label class="check"><input type="checkbox" name="in_menu" value="1"<?= !empty($old['in_menu']) ? ' checked' : '' ?> data-role="in_menu" data-testid="att-form-in-menu"> <?= e(t('attestation.field.in_menu')) ?></label>
       <label class="check"><input type="checkbox" name="is_published" value="1"<?= !empty($old['is_published']) ? ' checked' : '' ?> data-role="is_published" data-testid="att-form-published"> <?= e(t('sections.show_on_site')) ?></label>
     </div>
@@ -46,6 +54,14 @@ $err = static fn(string $n): string => !empty($errors[$n]) ? '<span class="field
       <label for="att-title-kk"><?= e(t('attestation.field.title_kk')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></label>
       <input class="input" type="text" id="att-title-kk" name="title_kk" maxlength="150" value="<?= e((string)$old['title_kk']) ?>" data-testid="att-form-title-kk">
       <?= $err('title_kk') ?>
+    </div>
+    <div class="field" data-field="description">
+      <label for="att-desc"><?= e(t('attestation.field.description')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></label>
+      <textarea class="input" id="att-desc" name="description" rows="2" maxlength="300" data-testid="att-form-description"><?= e((string)($old['description'] ?? '')) ?></textarea>
+    </div>
+    <div class="field" data-field="description_kk">
+      <label for="att-desc-kk"><?= e(t('attestation.field.description_kk')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></label>
+      <textarea class="input" id="att-desc-kk" name="description_kk" rows="2" maxlength="300" data-testid="att-form-description-kk"><?= e((string)($old['description_kk'] ?? '')) ?></textarea>
     </div>
     <label class="check"><input type="checkbox" name="is_published" value="1"<?= !empty($old['is_published']) ? ' checked' : '' ?> data-testid="att-form-published"> <?= e(t('sections.show_on_site')) ?></label>
     <div class="actions">

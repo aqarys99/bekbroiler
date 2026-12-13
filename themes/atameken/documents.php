@@ -12,14 +12,13 @@ require_once Theme::find('_helpers');
     <div class="at-docgrid">
       <?php foreach ($g['documents'] as $di => $d):
           $isPdf = $d['can_view'];
-          $img = in_array($d['ext'], ['JPG', 'JPEG', 'PNG'], true);
+          $img = false;
           [$tBg, $tFg] = atm_tint($di); ?>
-        <a class="at-dcard" href="<?= e($isPdf ? surl('/dokumenty/' . (int)$d['id']) : $d['url']) ?>" data-testid="documents-item"
-           <?= $isPdf ? '' : ($img ? 'target="_blank" rel="noopener"' : 'download') ?>>
+        <a class="at-dcard" href="<?= e($isPdf ? $d['view_url'] : $d['url']) ?>" data-testid="documents-item">
           <span class="at-dcard__ext" style="background:<?= e($tBg) ?>;color:<?= e($tFg) ?>" aria-hidden="true"><?= e($d['ext']) ?></span>
           <span class="at-dcard__main">
             <b><?= e(loc($d, 'title')) ?></b>
-            <small><?= e($d['ext']) ?><?= !empty($d['doc_date']) ? ' · ' . e(atm_date((string)$d['doc_date'])) : '' ?> · <?= e($isPdf || $img ? tt('documents.open') : tt('documents.download')) ?></small>
+            <small><?= e($d['ext']) ?><?= !empty($d['doc_date']) ? ' · ' . e(atm_date((string)$d['doc_date'])) : '' ?> · <?= e($isPdf ? tt('documents.open') : tt('documents.download')) ?></small>
           </span>
         </a>
       <?php endforeach; ?>

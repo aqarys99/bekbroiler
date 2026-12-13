@@ -118,6 +118,7 @@ return [
     'page.docs_empty' => 'Құжаттар әзірге жоқ.',
     'page.doc_open' => 'Ашу',
     'page.doc_download' => 'Жүктеу',
+    'page.gallery' => 'Фотосуреттер',
 
     'contacts.eyebrow' => 'Байланыс',
     'contacts.title' => 'Бізге қалай жетуге болады',

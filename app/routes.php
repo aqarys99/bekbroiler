@@ -57,6 +57,8 @@ return static function (Router $r): void {
         $r->get($pre . '/video', $site('videos'));
         $r->get($pre . '/dokumenty', $site('documents'));
         $r->get($pre . '/dokumenty/{id:\d+}', $site('documentView'));
+        $r->get($pre . '/dokumenty/{id:\d+}/skachat', $site('documentDownload'));
+        $r->get($pre . '/attestatsiya', $site('attestation'));
         $r->get($pre . '/dostizheniya', $site('achievements'));
         $r->get($pre . '/otzyvy', $site('reviews'));
         $r->get($pre . '/kontakty', $site('contacts'));
@@ -119,6 +121,8 @@ return static function (Router $r): void {
     $r->get($a . '/documents/{id:\d+}/edit', Guard::wrap([DocumentsController::class, 'edit']));
     $r->post($a . '/documents/{id:\d+}', Guard::wrap([DocumentsController::class, 'update']));
     $r->post($a . '/documents/{id:\d+}/replace', Guard::wrap([DocumentsController::class, 'replace']));
+    $r->post($a . '/documents/{id:\d+}/pdf', Guard::wrap([DocumentsController::class, 'attachPdf']));
+    $r->post($a . '/documents/{id:\d+}/pdf/delete', Guard::wrap([DocumentsController::class, 'removePdf']));
     $r->post($a . '/documents/{id:\d+}/delete', Guard::wrap([DocumentsController::class, 'delete']));
     $r->post($a . '/documents/{id:\d+}/move', Guard::wrap([DocumentsController::class, 'move']));
 
@@ -260,7 +264,7 @@ return static function (Router $r): void {
         redirect(url('/ru' . '/' . ltrim($uri, '/') . ($qs !== '' ? '?' . $qs : '')), 301);
     };
     foreach (['/pedagogi', '/pedagogi/{id:\d+}', '/gruppy', '/gruppy/{id:\d+}', '/novosti', '/novosti/{slug:[A-Za-z0-9_-]+}', '/fotogalereya',
-        '/fotogalereya/{slug:[A-Za-z0-9_-]+}', '/video', '/dokumenty', '/dokumenty/{id:\d+}', '/dostizheniya',
+        '/fotogalereya/{slug:[A-Za-z0-9_-]+}', '/video', '/dokumenty', '/dokumenty/{id:\d+}', '/attestatsiya', '/dostizheniya',
         '/otzyvy', '/kontakty', '/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}'] as $old) {
         $r->get($old, $legacy);
     }

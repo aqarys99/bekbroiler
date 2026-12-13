@@ -624,3 +624,12 @@ a.at-tag { text-decoration: none; }
   .at-gh { font-size: 22px; }
   .at-schedule--one { padding: 8px 18px; }
 }
+
+/* страница: описание файла, фотогалерея, таблицы, подразделы аттестации */
+.at-scard__desc { font-size: 15px; line-height: 1.45; color: #4A5170; font-weight: 600; }
+.at-dcard__desc { font-size: 14px; line-height: 1.4; color: #4A5170; margin-top: 4px; }
+.at-pgallery { margin-top: 36px; }
+.at-pgallery h2 { font-size: 26px; font-weight: 900; margin: 0 0 4px; }
+.at-prose table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 16px; display: block; overflow-x: auto; }
+.at-prose th, .at-prose td { border: 1px solid #E3E6F0; padding: 10px 12px; text-align: left; vertical-align: top; }
+.at-prose th { background: #F3F5FB; font-weight: 800; }

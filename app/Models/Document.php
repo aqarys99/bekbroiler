@@ -11,7 +11,8 @@ final class Document
     public const TITLE_MAX = 200;
     public const WARN_DAYS = 30;
     public const ATTESTATION_CATEGORY = 1;
-    public const VIEW_MODES = ['reader', 'book'];
+    public const VIEW_MODES = ['reader', 'book', 'download'];
+    public const DESC_MAX = 500;
 
     public static function today(): string
     {
@@ -66,8 +67,10 @@ final class Document
     private static function baseSql(): string
     {
         return 'SELECT d.*, p.title AS page_title, p.title_kk AS page_title_kk, p.slug AS page_slug, p.is_published AS page_published,
-                       m.path AS file_path, m.original_name AS file_name, m.size AS file_size, m.mime AS file_mime
-                FROM documents d LEFT JOIN pages p ON p.id = d.page_id JOIN media m ON m.id = d.media_id';
+                       m.path AS file_path, m.original_name AS file_name, m.size AS file_size, m.mime AS file_mime,
+                       pm.path AS pdf_path, pm.original_name AS pdf_name, pm.size AS pdf_size
+                FROM documents d LEFT JOIN pages p ON p.id = d.page_id JOIN media m ON m.id = d.media_id
+                LEFT JOIN media pm ON pm.id = d.pdf_media_id';
     }
 
     /**
@@ -136,9 +139,19 @@ final class Document
         if (!isset($errors['doc_date']) && !isset($errors['valid_until']) && $dates['doc_date'] !== '' && $dates['valid_until'] !== '' && $dates['valid_until'] < $dates['doc_date']) {
             $errors['valid_until'] = t('documents.error.valid_before');
         }
+        $desc = $s('description');
+        $descKk = $s('description_kk');
+        foreach (['description' => $desc, 'description_kk' => $descKk] as $k => $v) {
+            if (mb_strlen($v) > self::DESC_MAX) {
+                $errors[$k] = t('documents.error.desc_long', ['max' => self::DESC_MAX]);
+            }
+        }
         $mode = $s('view_mode');
+        $mode = in_array($mode, self::VIEW_MODES, true) ? $mode : 'reader';
+        // «Только скачать» — скачивание всегда включено; иначе по переключателю (поля нет в запросе — включено)
+        $allow = $mode === 'download' || $s('allow_download') !== '0' ? 1 : 0;
         return ['errors' => $errors, 'data' => [
-            'view_mode' => in_array($mode, self::VIEW_MODES, true) ? $mode : 'reader',
+            'view_mode' => $mode, 'allow_download' => $allow, 'description' => $desc, 'description_kk' => $descKk,
             'title' => $title, 'title_kk' => $titleKk, 'page_id' => $pageId,
             'checklist_key' => $key !== '' ? $key : null,
             'doc_date' => $dates['doc_date'] !== '' ? $dates['doc_date'] : null,
@@ -159,6 +172,34 @@ final class Document
         });
     }
 
+    /**
+     * Создать документ из загруженных файлов: основной (PDF/Word/Excel) и, для Word/Excel, необязательная PDF-версия.
+     * При сбое загруженные файлы удаляются. @throws \App\Core\UploadException
+     */
+    public static function createFromUpload(array $data, ?array $file, ?array $pdfFile, ?int $userId, ?\App\Core\DocumentUploader $uploader = null): int
+    {
+        $uploader ??= new \App\Core\DocumentUploader();
+        $media = null;
+        $pdf = null;
+        try {
+            $media = $uploader->handle($file, $userId, \App\Core\DocumentUploader::PAGE_TYPES);
+            $isPdf = strtolower(pathinfo((string)$media['path'], PATHINFO_EXTENSION)) === 'pdf';
+            if (!$isPdf && $pdfFile !== null && (int)($pdfFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $pdf = $uploader->handle($pdfFile, $userId, ['pdf']);
+            }
+            $data = self::normalizeData($data, $isPdf || $pdf !== null);
+            $data['pdf_media_id'] = $pdf !== null ? (int)$pdf['id'] : null;
+            return self::create($data, (int)$media['id'], $userId);
+        } catch (\Throwable $e) {
+            foreach ([$media, $pdf] as $m) {
+                if ($m !== null) {
+                    self::dropMedia((int)$m['id']);
+                }
+            }
+            throw $e;
+        }
+    }
+
     /** Изменить поля документа (без файла и порядка). */
     public static function update(int $id, array $data, bool $published): bool
     {
@@ -173,20 +214,85 @@ final class Document
         return self::ext($row) === 'PDF';
     }
 
-    /** Для страницы просмотра: опубликованный PDF или DOCX на показанной странице (иначе null). kind = pdf | docx. */
+    /** Есть PDF для показа: сам файл PDF или прикреплённая PDF-версия Word/Excel. */
+    public static function hasPdfSource(array $row): bool
+    {
+        return self::ext($row) === 'PDF' || !empty($row['pdf_media_id']);
+    }
+
+    /** Режим с учётом возможностей: без PDF-источника — только «Только скачать». */
+    public static function effectiveMode(array $row): string
+    {
+        $m = (string)($row['view_mode'] ?? 'reader');
+        if (!in_array($m, self::VIEW_MODES, true) || !self::hasPdfSource($row)) {
+            return 'download';
+        }
+        return $m;
+    }
+
+    /** Исправить данные формы под возможности файла. */
+    public static function normalizeData(array $data, bool $hasPdfSource): array
+    {
+        if (!$hasPdfSource || ($data['view_mode'] ?? '') === 'download') {
+            $data['view_mode'] = 'download';
+            $data['allow_download'] = 1;
+        }
+        return $data;
+    }
+
+    /** Адрес PDF для показа (оригинал-PDF или PDF-версия). */
+    public static function viewUrl(array $row): string
+    {
+        return self::ext($row) === 'PDF' || empty($row['pdf_path'])
+            ? self::fileUrl($row)
+            : url('/uploads/' . ltrim((string)$row['pdf_path'], '/'));
+    }
+
+    /** Адрес скачивания оригинала через маршрут сайта (без прямой ссылки на файл). */
+    public static function downloadUrl(array $row): string
+    {
+        return surl('/dokumenty/' . (int)$row['id'] . '/skachat');
+    }
+
+    /** Для маршрута скачивания: опубликованный документ показанной страницы с разрешённым скачиванием. */
+    public static function findDownloadable(int $id): ?array
+    {
+        $row = self::find($id);
+        if ($row === null || (int)$row['is_published'] !== 1 || ($row['page_id'] !== null && (int)$row['page_published'] !== 1)
+            || ((int)$row['allow_download'] !== 1 && self::effectiveMode($row) !== 'download')) {
+            return null;
+        }
+        return $row;
+    }
+
+    /** Для страницы просмотра: опубликованный документ с PDF для показа (оригинал-PDF или PDF-версия) и режимом «Читалка»/«Книга». */
     public static function findPublishedViewable(int $id): ?array
     {
         $row = self::find($id);
         if ($row === null || (int)$row['is_published'] !== 1 || ($row['page_id'] !== null && (int)$row['page_published'] !== 1)) {
             return null;
         }
-        $ext = self::ext($row);
-        if ($ext !== 'PDF' && $ext !== 'DOCX') {
+        if (self::effectiveMode($row) === 'download') {
             return null;
         }
-        $row['kind'] = strtolower($ext);
-        $row['url'] = self::fileUrl($row);
+        $row['kind'] = 'pdf';
+        $row['url'] = self::viewUrl($row);
+        $row['can_download'] = (int)$row['allow_download'] === 1;
+        $row['download_url'] = self::downloadUrl($row);
         return $row;
+    }
+
+    /** Прикрепить/снять PDF-версию; возвращает id прежнего media (его удаляет вызывающий). Без PDF-версии у Word/Excel остаётся «Только скачать». */
+    public static function setPdfVersion(int $id, ?int $mediaId): ?int
+    {
+        return Database::immediate(static function () use ($id, $mediaId): ?int {
+            $old = Database::fetchValue('SELECT pdf_media_id FROM documents WHERE id = ?', [$id]);
+            Database::query('UPDATE documents SET pdf_media_id = ?, updated_at = ? WHERE id = ?', [$mediaId, gmdate('Y-m-d H:i:s'), $id]);
+            if ($mediaId === null) {
+                Database::query("UPDATE documents SET view_mode = 'download', allow_download = 1 WHERE id = ? AND (SELECT lower(substr(path, -4)) FROM media WHERE id = documents.media_id) != '.pdf'", [$id]);
+            }
+            return $old !== null ? (int)$old : null;
+        });
     }
 
     /** Подменить файл; возвращает id старого media (его удаляет вызывающий). */
@@ -198,6 +304,8 @@ final class Document
                 return null;
             }
             Database::query('UPDATE documents SET media_id = ?, updated_at = ? WHERE id = ?', [$mediaId, gmdate('Y-m-d H:i:s'), $id]);
+            // новый файл не PDF и PDF-версии нет — остаётся только скачивание
+            Database::query("UPDATE documents SET view_mode = 'download', allow_download = 1 WHERE id = ? AND pdf_media_id IS NULL AND (SELECT lower(substr(path, -4)) FROM media WHERE id = documents.media_id) != '.pdf'", [$id]);
             return (int)$old;
         });
     }
@@ -221,6 +329,9 @@ final class Document
         });
         if ($row !== null) {
             self::dropMedia((int)$row['media_id']);
+            if (!empty($row['pdf_media_id'])) {
+                self::dropMedia((int)$row['pdf_media_id']);
+            }
         }
         return $row;
     }
@@ -289,9 +400,12 @@ final class Document
 
     private static function forSite(array $r): array
     {
-        $r['url'] = self::fileUrl($r);
         $r['ext'] = self::ext($r);
-        $r['can_view'] = in_array($r['ext'], ['PDF', 'DOCX'], true);
+        $r['mode'] = self::effectiveMode($r);
+        $r['can_view'] = $r['mode'] !== 'download';
+        $r['can_download'] = (int)$r['allow_download'] === 1 || $r['mode'] === 'download';
+        $r['url'] = $r['can_download'] ? self::downloadUrl($r) : '';
+        $r['view_url'] = $r['can_view'] ? surl('/dokumenty/' . (int)$r['id']) : '';
         return $r;
     }
 

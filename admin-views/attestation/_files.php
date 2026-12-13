@@ -18,6 +18,9 @@ $badge = static fn(string $ext): string => match ($ext) { 'PDF' => 'doc-badge--p
           <?php if ($d['required']): ?><span class="lang-badge lang-badge--ok"><?= e(t('documents.required')) ?></span><?php endif; ?>
           <span data-testid="att-file-meta"><?= e($d['meta']) ?></span>
           <?php if ((int)$d['is_published'] !== 1): ?><span class="lang-badge"><?= e(t('sections.hidden')) ?></span><?php endif; ?>
+          <span class="lang-badge" data-testid="att-file-mode"><?= e(t('documents.view.' . $d['mode'])) ?></span>
+          <?php if (!$d['can_download']): ?><span class="lang-badge"><?= e(t('documents.row.no_download')) ?></span><?php endif; ?>
+          <?php if (!empty($d['pdf_media_id'])): ?><span class="lang-badge lang-badge--ok"><?= e(t('documents.row.has_pdf')) ?></span><?php endif; ?>
         </div>
       </div>
       <?php $pill = ['ok' => 'pill-state--published', 'warn' => 'pill-state--warn', 'expired' => 'pill-state--danger'][$d['state']]; ?>

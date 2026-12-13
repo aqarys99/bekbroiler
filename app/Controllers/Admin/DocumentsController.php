@@ -72,6 +72,8 @@ final class DocumentsController extends BaseController
             $d['ext'] = Document::ext($d);
             $d['url'] = Document::fileUrl($d);
             $d['required'] = $d['checklist_key'] !== null;
+            $d['mode'] = Document::effectiveMode($d);
+            $d['can_download'] = (int)$d['allow_download'] === 1 || $d['mode'] === 'download';
             $meta = [];
             $meta[] = $d['doc_date'] ? t('documents.meta.date', ['date' => self::fmt((string)$d['doc_date'])]) : t('documents.meta.uploaded', ['date' => self::fmt(substr((string)$d['created_at'], 0, 10))]);
             if ($d['valid_until']) {
@@ -95,7 +97,8 @@ final class DocumentsController extends BaseController
             'title' => (string)$doc['title'], 'title_kk' => (string)$doc['title_kk'], 'page_id' => (int)$doc['page_id'],
             'checklist_key' => (string)($doc['checklist_key'] ?? ''), 'doc_date' => (string)($doc['doc_date'] ?? ''),
             'valid_until' => (string)($doc['valid_until'] ?? ''), 'is_published' => (int)$doc['is_published'] === 1,
-            'view_mode' => (string)$doc['view_mode'],
+            'view_mode' => Document::effectiveMode($doc), 'description' => (string)$doc['description'], 'description_kk' => (string)$doc['description_kk'],
+            'allow_download' => (string)(int)$doc['allow_download'],
         ], []);
     }
 
@@ -110,9 +113,7 @@ final class DocumentsController extends BaseController
             return $this->renderEdit($doc, $values, $prep['errors'], 422);
         }
         $data = $prep['data'];
-        if (!in_array(Document::ext($doc), ['PDF'], true)) {
-            unset($data['view_mode']);
-        }
+        $data = Document::normalizeData($data, Document::hasPdfSource($doc));
         Document::update((int)$doc['id'], $data, $published);
         Audit::log((int)$user['id'], 'documents.update', 'documents', (int)$doc['id']);
         Flash::set('success', 'documents.flash.updated');
@@ -129,7 +130,7 @@ final class DocumentsController extends BaseController
             ['label' => t('documents.title'), 'url' => admin_url('/documents')],
             ['label' => t('documents.edit.title'), 'url' => null],
         ], [
-            'doc' => $doc, 'isPdf' => Document::ext($doc) === 'PDF', 'values' => $values, 'errors' => $errors,
+            'doc' => $doc, 'isPdf' => Document::ext($doc) === 'PDF', 'ext' => Document::ext($doc), 'hasPdf' => !empty($doc['pdf_media_id']), 'accept' => '.pdf', 'values' => $values, 'errors' => $errors,
             'pages' => Page::options(), 'checkItems' => Document::checklistItems(),
             'action' => admin_url('/documents/' . (int)$doc['id']), 'back' => $back,
         ], $status);
@@ -163,6 +164,57 @@ final class DocumentsController extends BaseController
         redirect($this->back());
     }
 
+    /** Прикрепить или заменить PDF-версию Word/Excel (для показа на сайте; оригинал остаётся для скачивания). */
+    public function attachPdf(array $params): string
+    {
+        $user = $this->currentUser();
+        $doc = $this->mustFind($params);
+        if (Document::ext($doc) === 'PDF') {
+            Flash::set('error', 'documents.flash.pdf_not_needed');
+            redirect($this->editUrl($doc));
+        }
+        $file = is_array($_FILES['pdf_file'] ?? null) ? $_FILES['pdf_file'] : null;
+        $media = null;
+        try {
+            $media = (new DocumentUploader())->handle($file, (int)$user['id'], ['pdf']);
+            $old = Document::setPdfVersion((int)$doc['id'], (int)$media['id']);
+            Audit::log((int)$user['id'], 'documents.pdf_attach', 'documents', (int)$doc['id']);
+        } catch (UploadException $e) {
+            Flash::set('error', 'documents.flash.pdf_failed', ['reason' => $e->userMessage()]);
+            redirect($this->editUrl($doc));
+        } catch (\Throwable $e) {
+            ErrorHandler::report($e);
+            if ($media !== null) {
+                Document::dropMedia((int)$media['id']);
+            }
+            Flash::set('error', 'documents.flash.pdf_failed', ['reason' => t('documents.error.save')]);
+            redirect($this->editUrl($doc));
+        }
+        if ($old !== null) {
+            Document::dropMedia($old);
+        }
+        Flash::set('success', 'documents.flash.pdf_attached');
+        redirect($this->editUrl($doc));
+    }
+
+    public function removePdf(array $params): string
+    {
+        $user = $this->currentUser();
+        $doc = $this->mustFind($params);
+        $old = Document::setPdfVersion((int)$doc['id'], null);
+        if ($old !== null) {
+            Document::dropMedia($old);
+        }
+        Audit::log((int)$user['id'], 'documents.pdf_remove', 'documents', (int)$doc['id']);
+        Flash::set('success', 'documents.flash.pdf_removed');
+        redirect($this->editUrl($doc));
+    }
+
+    private function editUrl(array $doc): string
+    {
+        return admin_url('/documents/' . (int)$doc['id'] . '/edit');
+    }
+
     public function delete(array $params): string
     {
         $user = $this->currentUser();
@@ -191,7 +243,7 @@ final class DocumentsController extends BaseController
     private function values(): array
     {
         $v = [];
-        foreach (['title', 'title_kk', 'checklist_key', 'doc_date', 'valid_until', 'view_mode'] as $k) {
+        foreach (['title', 'title_kk', 'description', 'description_kk', 'checklist_key', 'doc_date', 'valid_until', 'view_mode', 'allow_download'] as $k) {
             $v[$k] = self::post($k);
         }
         $v['page_id'] = (int)self::post('page_id');

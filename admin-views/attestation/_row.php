@@ -27,6 +27,7 @@ $rp = $rowPrefill ?? ['title' => '', 'title_kk' => '', 'checklist_key' => ''];
         <select class="input select" name="view_modes[]" data-role="view_mode" data-testid="att-row-view-mode">
           <option value="reader"><?= e(t('documents.view.reader')) ?></option>
           <option value="book"><?= e(t('documents.view.book')) ?></option>
+          <option value="download"><?= e(t('documents.view.download')) ?></option>
         </select></div>
     </div>
   </details>

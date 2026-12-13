@@ -3,8 +3,8 @@
 $base = admin_url('/pages'); $k = 'pages';
 $formAction = $isNew ? $base : $base . '/' . (int)$row['id'];
 $err = static fn(string $n): string => !empty($errors[$n]) ? '<span class="field__error" data-testid="pages-' . e($n) . '-error">' . e($errors[$n]) . '</span>' : '';
-$ro = trim((string)($old['body'] ?? '')) === '' ? '' : \App\Core\HtmlSanitizer::clean((string)$old['body']);
-$ko = trim((string)($old['body_kk'] ?? '')) === '' ? '' : \App\Core\HtmlSanitizer::clean((string)$old['body_kk']);
+$ro = trim((string)($old['body'] ?? '')) === '' ? '' : \App\Models\News::bodyForEditor(\App\Core\HtmlSanitizer::clean((string)$old['body']));
+$ko = trim((string)($old['body_kk'] ?? '')) === '' ? '' : \App\Models\News::bodyForEditor(\App\Core\HtmlSanitizer::clean((string)$old['body_kk']));
 ?>
 <div class="page-head"><div><h1><?= e($isNew ? t('pages.new') : $row['title']) ?></h1><?php if (!$isNew): ?><p>/<?= e($row['slug']) ?></p><?php endif; ?></div></div>
 <div class="card card--form">
@@ -22,14 +22,27 @@ $ko = trim((string)($old['body_kk'] ?? '')) === '' ? '' : \App\Core\HtmlSanitize
     </div>
     <div class="field" data-field="body">
       <span class="field__label" id="p-body"><?= e(t('pages.field.body')) ?> <span class="muted"><?= e(t('pages.field.optional')) ?></span></span>
-      <?php $ed = ['name' => 'body', 'labelId' => 'p-body', 'testid' => 'pages-form-body', 'html' => $ro, 'nophoto' => true]; include __DIR__ . '/../partials/editor.php'; ?>
+      <?php $ed = ['name' => 'body', 'labelId' => 'p-body', 'testid' => 'pages-form-body', 'html' => $ro, 'novideo' => true, 'tables' => true]; include __DIR__ . '/../partials/editor.php'; ?>
       <?= $err('body') ?>
     </div>
     <div class="field" data-field="body_kk">
       <span class="field__label" id="p-body-kk"><?= e(t('pages.field.body_kk')) ?></span>
-      <?php $ed = ['name' => 'body_kk', 'labelId' => 'p-body-kk', 'testid' => 'pages-form-body-kk', 'html' => $ko, 'nophoto' => true, 'placeholder' => t('pages.placeholder.body_kk')]; include __DIR__ . '/../partials/editor.php'; ?>
+      <?php $ed = ['name' => 'body_kk', 'labelId' => 'p-body-kk', 'testid' => 'pages-form-body-kk', 'html' => $ko, 'novideo' => true, 'tables' => true, 'placeholder' => t('pages.placeholder.body_kk')]; include __DIR__ . '/../partials/editor.php'; ?>
       <?= $err('body_kk') ?>
     </div>
+    <section class="field page-gallery" data-testid="pages-gallery">
+      <span class="field__label"><?= e(t('pages.gallery.title')) ?></span>
+      <p class="field__hint"><?= e(t('pages.gallery.hint')) ?></p>
+      <div class="field" data-field="album_id">
+        <label for="f-album"><?= e(t('pages.gallery.album')) ?></label>
+        <select class="input select" id="f-album" name="album_id" data-testid="pages-form-album">
+          <option value=""><?= e(t('pages.gallery.album_none')) ?></option>
+          <?php foreach ($albums as $aid => $aname): ?><option value="<?= (int)$aid ?>"<?= (int)($old['album_id'] ?? 0) === (int)$aid ? ' selected' : '' ?>><?= e($aname) ?></option><?php endforeach; ?>
+        </select>
+      </div>
+      <?php $mf = $mfPhotos + ['openLabel' => t('pages.photos.add'), 'hint' => t('pages.photos.hint', ['max' => \App\Models\Page::PHOTOS_MAX])]; include __DIR__ . '/../partials/media-field.php'; ?>
+      <?= $err('photos') ?>
+    </section>
     <?php if ($schedule !== null): ?>
     <section class="field sched" data-schedule data-testid="pages-schedule" data-i18n="<?= e(json_encode(['up' => t('sections.up'), 'down' => t('sections.down'), 'del' => t('sections.delete')], JSON_UNESCAPED_UNICODE)) ?>">
       <span class="field__label"><?= e(t('pages.schedule.title')) ?></span>

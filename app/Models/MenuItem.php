@@ -25,6 +25,7 @@ final class MenuItem
         'reviews'      => ['/otzyvy', 'otzyvy', 'reviews', 'reviews'],
         'contacts'     => ['/kontakty', 'kontakty', 'contacts', null],
         'documents'    => ['/dokumenty', 'dokumenty', 'documents', 'documents'],
+        'attestation'  => ['/attestatsiya', 'attestatsiya', 'attestation', null],
     ];
 
     /** Пункты меню плоским списком в порядке обхода дерева, с данными страницы. */

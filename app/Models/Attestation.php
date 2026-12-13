@@ -12,6 +12,7 @@ use App\Core\UploadException;
 final class Attestation
 {
     public const MAX_FILES = 30;
+    public const DESC_MAX = 300;
 
     /** Страницы аттестации по порядку: число файлов, признак «есть в меню». */
     public static function pages(): array
@@ -48,6 +49,8 @@ final class Attestation
                 $err[$k] = t('pages.error.title_long');
             }
         }
+        $d['description'] = mb_substr($str('description'), 0, self::DESC_MAX);
+        $d['description_kk'] = mb_substr($str('description_kk'), 0, self::DESC_MAX);
         $d['slug'] = $existing !== null ? (string)$existing['slug'] : Page::uniqueSlug(Page::slugFromTitle($d['title']));
         return ['data' => $d, 'errors' => $err];
     }
@@ -66,8 +69,8 @@ final class Attestation
     public static function update(int $id, array $data): void
     {
         Database::query(
-            "UPDATE pages SET title = ?, title_kk = ?, is_published = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
-            [$data['title'], $data['title_kk'], $data['is_published'], $id]
+            "UPDATE pages SET title = ?, title_kk = ?, description = ?, description_kk = ?, is_published = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
+            [$data['title'], $data['title_kk'], $data['description'] ?? '', $data['description_kk'] ?? '', $data['is_published'], $id]
         );
     }
 
@@ -165,22 +168,13 @@ final class Attestation
         if ($prep['errors']) {
             return ['ok' => false, 'error' => (string)reset($prep['errors'])];
         }
-        // «Открывать как» имеет смысл только для PDF; для остальных остаётся значение по умолчанию
-        if (strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION)) !== 'pdf') {
-            $prep['data']['view_mode'] = 'reader';
-        }
-        $media = null;
         try {
-            $media = ($uploader ?? new DocumentUploader())->handle($file, $userId, DocumentUploader::PAGE_TYPES);
-            $id = Document::create($prep['data'], (int)$media['id'], $userId);
+            $id = Document::createFromUpload($prep['data'], $file, null, $userId, $uploader);
             return ['ok' => true, 'id' => $id, 'title' => $prep['data']['title']];
         } catch (UploadException $e) {
             return ['ok' => false, 'error' => $e->userMessage()];
         } catch (\Throwable $e) {
             ErrorHandler::report($e);
-            if ($media !== null) {
-                Document::dropMedia((int)$media['id']);
-            }
             return ['ok' => false, 'error' => t('documents.error.save')];
         }
     }

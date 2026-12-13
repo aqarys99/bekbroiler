@@ -42,6 +42,7 @@ use App\Models\MenuItem;
 use App\Models\News;
 use App\Models\Page;
 use App\Models\Settings;
+use App\Models\StarterContent;
 use App\Models\Staff;
 
 date_default_timezone_set('UTC');
@@ -230,6 +231,27 @@ try {
     Database::query('UPDATE pages SET title = ?, title_kk = ?, body = ?, body_kk = ?, is_published = 1 WHERE slug = ?',
         ['О детском саде', 'Балабақша туралы', $aboutRu, $aboutKk, 'o-nas']);
 
+    // 7а. стартовые страницы «О садике»: История, Миссия и цели, Документы учреждения, Государственные символы (тексты на основе сведений)
+    $aboutExtra = [
+        'istoriya' => [
+            '<p>Детский сад «Атамекен» расположен в микрорайоне «Нурсат» города Шымкент и работает с сентября 2018 года.</p><p>Сегодня в 18 группах воспитывается 437 детей. Воспитанники детского сада становятся победителями городских, республиканских и международных конкурсов.</p>',
+            '<p>«Атамекен» бөбекжай бақшасы Шымкент қаласының «Нұрсәт» шағынауданында орналасқан және 2018 жылғы қыркүйектен бастап жұмыс істейді.</p><p>Бүгінде 18 топта 437 бала тәрбиеленуде. Балабақша бүлдіршіндері түрлі қалалық, республикалық, халықаралық байқаулардың жеңімпаздары атанып жүр.</p>'],
+        'missiya-i-celi' => [
+            '<p>Наша миссия — создать для каждого ребёнка безопасную и доброжелательную среду, где он растёт, учится и раскрывает свои способности.</p><p>Цели: забота о здоровье детей, развитие речи и мышления, творчество, воспитание уважения к семье, родному языку и традициям, подготовка к школе.</p>',
+            null],
+    ];
+    foreach (StarterContent::aboutPages() as $sp) {
+        $exists = Database::fetchValue('SELECT id FROM pages WHERE slug = ?', [$sp['slug']]);
+        if ($exists === null) {
+            $sp += ['is_published' => 1, 'kind' => 'regular'];
+            if (isset($aboutExtra[$sp['slug']])) {
+                $sp['body'] = $aboutExtra[$sp['slug']][0];
+                $sp['body_kk'] = $aboutExtra[$sp['slug']][1] ?? $sp['body_kk'];
+            }
+            Page::create($sp);
+        }
+    }
+
     // 8. страницы аттестации (вместо стартовых) и демо-документы
     $attWanted = [
         ['Самооценка', 'Өзін-өзі бағалау'],
@@ -303,6 +325,13 @@ try {
             'doc_date' => '2026-09-01', 'valid_until' => null,
         ], (int)$row['id'], $ownerId);
     }
+    // описания подразделов (карточки на странице «Аттестация») и примеры блоков файла
+    foreach (StarterContent::attestationSections() as [$ru, $kk, $dr, $dk]) {
+        Database::query("UPDATE pages SET description = ?, description_kk = ? WHERE title = ? AND kind = 'attestation' AND description = ''", [$dr, $dk, $ru]);
+    }
+    Database::query("UPDATE documents SET description = ?, description_kk = ? WHERE title = 'Годовой отчёт' AND description = ''",
+        ['Итоги работы детского сада за учебный год', 'Оқу жылындағы балабақша жұмысының қорытындысы']);
+    Database::query("UPDATE documents SET allow_download = 0 WHERE title = 'Образовательная программа'"); // пример: только просмотр, без кнопки «Скачать»
     $say('Аттестация: страниц ' . count($attIds) . ', документов ' . count($docs));
 
     // 9. новости
@@ -417,7 +446,10 @@ try {
     $attChildren = array_map(static fn(string $ru): array => ['type' => 'page', 'page_id' => $attIds[$ru]], array_column($attWanted, 0));
     $main = MenuItem::normalize([
         ['type' => 'section', 'section_key' => 'home', 'title_ru' => 'Главная', 'title_kk' => 'Басты бет'],
-        ['type' => 'page', 'page_id' => $about, 'title_ru' => 'О детском саде', 'title_kk' => 'Балабақша туралы'],
+        ['type' => 'group', 'title_ru' => 'О детском саде', 'title_kk' => 'Балабақша туралы', 'children' => array_merge(
+            [['type' => 'page', 'page_id' => $about, 'title_ru' => 'Общие сведения', 'title_kk' => 'Жалпы мәлімет']],
+            array_map(static fn(array $sp): array => ['type' => 'page', 'page_id' => (int)Database::fetchValue('SELECT id FROM pages WHERE slug = ?', [$sp['slug']])], StarterContent::aboutPages())
+        )],
         ['type' => 'group', 'title_ru' => MenuItem::ATTESTATION_GROUP, 'title_kk' => 'Аттестаттау', 'children' => $attChildren],
         ['type' => 'section', 'section_key' => 'staff', 'title_ru' => 'Руководство и педагоги', 'title_kk' => 'Басшылық және педагогтар'],
         ['type' => 'section', 'section_key' => 'groups', 'title_ru' => 'Группы', 'title_kk' => 'Топтар'],
@@ -427,7 +459,7 @@ try {
     ]);
     $foot = MenuItem::normalize([
         ['type' => 'page', 'page_id' => $about, 'title_ru' => 'О детском саде', 'title_kk' => 'Балабақша туралы'],
-        ['type' => 'page', 'page_id' => $attIds['Самооценка'], 'title_ru' => 'Аттестация', 'title_kk' => 'Аттестаттау'],
+        ['type' => 'section', 'section_key' => 'attestation', 'title_ru' => 'Аттестация', 'title_kk' => 'Аттестаттау'],
         ['type' => 'section', 'section_key' => 'staff', 'title_ru' => 'Руководство и педагоги', 'title_kk' => 'Басшылық және педагогтар'],
         ['type' => 'section', 'section_key' => 'groups', 'title_ru' => 'Группы', 'title_kk' => 'Топтар'],
         ['type' => 'section', 'section_key' => 'news', 'title_ru' => 'Новости', 'title_kk' => 'Жаңалықтар'],

@@ -1,5 +1,5 @@
 /* Минимальный редактор текста на contenteditable (фича 04). Разметка — admin-views/partials/editor.php.
-   Кнопки: Ж, К, заголовок раздела (h2), список, ссылка, фото из медиатеки, видео из раздела «Видео» (I-09).
+   Кнопки: Ж, К, заголовок раздела (h2), список, ссылка, таблица, фото из медиатеки, видео из раздела «Видео» (I-09).
    Источник данных для сервера — скрытая textarea[name]; HTML чистит сервер (HtmlSanitizer), клиент ничего не доверяет себе.
    API: root.__editor = { getHtml(), setHtml(html), isEmpty(), focus() }. Изменения шлют bubbling-событие input. */
 (function () {
@@ -178,6 +178,75 @@
       }));
     }
 
+    // ---------- таблицы ----------
+    function cellAtCursor() {
+      restore();
+      var r = selRange();
+      return r ? closestIn(r.startContainer, 'td,th') : null;
+    }
+    function newCell(tag) {
+      var c = document.createElement(tag);
+      c.appendChild(document.createElement('br'));
+      return c;
+    }
+    function doTable() {
+      remember();
+      var tbl = document.createElement('table');
+      var head = document.createElement('thead');
+      var body = document.createElement('tbody');
+      var hr = document.createElement('tr');
+      for (var c = 0; c < 3; c++) { hr.appendChild(newCell('th')); }
+      head.appendChild(hr);
+      for (var r = 0; r < 2; r++) {
+        var tr = document.createElement('tr');
+        for (var k = 0; k < 3; k++) { tr.appendChild(newCell('td')); }
+        body.appendChild(tr);
+      }
+      tbl.appendChild(head); tbl.appendChild(body);
+      insertBlocks([tbl]);
+      var first = tbl.querySelector('th');
+      if (first) {
+        var nr = document.createRange(); nr.setStart(first, 0); nr.collapse(true);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(nr);
+        saved = nr.cloneRange();
+      }
+    }
+    function doTableRow() {
+      var cell = cellAtCursor();
+      if (!cell) { return; }
+      var tr = cell.parentNode;
+      var n = tr.children.length;
+      var copy = document.createElement('tr');
+      for (var i = 0; i < n; i++) { copy.appendChild(newCell('td')); }
+      if (tr.parentNode.nodeName === 'THEAD') {
+        var body = tr.parentNode.nextElementSibling;
+        if (body) { body.insertBefore(copy, body.firstChild); } else { tr.parentNode.parentNode.appendChild(copy); }
+      } else {
+        tr.parentNode.insertBefore(copy, tr.nextSibling);
+      }
+      fire();
+    }
+    function doTableCol() {
+      var cell = cellAtCursor();
+      if (!cell) { return; }
+      var idx = Array.prototype.indexOf.call(cell.parentNode.children, cell);
+      Array.prototype.forEach.call(cell.closest('table').rows, function (row) {
+        var ref = row.children[idx];
+        var c = newCell(row.parentNode.nodeName === 'THEAD' ? 'th' : 'td');
+        row.insertBefore(c, ref ? ref.nextSibling : null);
+      });
+      fire();
+    }
+    function doTableDel() {
+      var cell = cellAtCursor();
+      if (!cell) { return; }
+      var tbl = cell.closest('table');
+      if (!tbl) { return; }
+      var p = document.createElement('p'); p.appendChild(document.createElement('br'));
+      tbl.parentNode.replaceChild(p, tbl);
+      fire();
+    }
+
     function insertBlocks(nodes) {
       if (!nodes.length) { return; }
       var r = saved && inArea(saved.startContainer) ? saved : null;
@@ -277,6 +346,10 @@
       list: function () { restore(); ensureParagraph(); exec('insertUnorderedList'); },
       link: doLink,
       photo: doPhoto,
+      table: doTable,
+      tablerow: doTableRow,
+      tablecol: doTableCol,
+      tabledel: doTableDel,
       video: doVideo
     };
 

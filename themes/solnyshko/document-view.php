@@ -44,7 +44,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
     <h1 data-testid="docview-title"><?= e($heading) ?></h1>
     <p class="muted" data-testid="docview-meta"><?= e($category) ?><?= $date !== '' ? ' · ' . e($date) : '' ?></p>
 
-    <p class="dv-nojs" data-dv-nojs><?= e(tt('docview.nojs')) ?> <a class="btn btn-primary" href="<?= e($file) ?>" data-testid="docview-open-file"><?= e(tt('docview.open_file')) ?></a></p>
+    <p class="dv-nojs" data-dv-nojs><?= e(tt('docview.nojs')) ?> <?php if (!empty($doc['can_download'])): ?><a class="btn btn-primary" href="<?= e($doc['download_url']) ?>" data-testid="docview-open-file"><?= e(tt('docview.open_file')) ?></a><?php endif; ?></p>
 
     <div class="dv-app" data-pdf-viewer hidden
          data-src="<?= e($file) ?>" data-mode="<?= e($mode) ?>"
@@ -56,7 +56,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
           <button type="button" data-mode-btn="book" aria-pressed="false" data-testid="docview-mode-book"><?= e(tt('docview.book')) ?></button>
         </div>
         <span class="dv-sp"></span>
-        <a class="dv-btn" href="<?= e($file) ?>" download data-testid="docview-download"><?= $ico('<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>') ?><span><?= e(tt('docview.download')) ?></span></a>
+        <?php if (!empty($doc['can_download'])): ?><a class="dv-btn" href="<?= e($doc['download_url']) ?>" data-testid="docview-download"><?= $ico('<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>') ?><span><?= e(tt('docview.download')) ?></span></a><?php endif; ?>
         <button type="button" class="dv-btn" data-act="fullscreen" aria-pressed="false" data-testid="docview-fullscreen"><?= $ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') ?><span data-fs-label><?= e(tt('docview.fullscreen')) ?></span></button>
       </div>
 
@@ -68,7 +68,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
       <div class="dv-state dv-state--err" data-dv-error role="alert" hidden>
         <b><?= e(tt('docview.error')) ?></b>
         <span><?= e(tt('docview.error_hint')) ?></span>
-        <a class="btn btn-primary" href="<?= e($file) ?>" download data-testid="docview-error-download"><?= e(tt('docview.download')) ?></a>
+        <?php if (!empty($doc['can_download'])): ?><a class="btn btn-primary" href="<?= e($doc['download_url']) ?>" data-testid="docview-error-download"><?= e(tt('docview.download')) ?></a><?php endif; ?>
       </div>
 
       <div class="dv-reader" data-pane="reader" hidden>
@@ -92,7 +92,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
             <button type="button" class="dv-ib" data-act="search-prev" aria-label="<?= e(tt('docview.search_prev')) ?>" title="<?= e(tt('docview.search_prev')) ?>" data-testid="docview-search-prev"><?= $ico('<path d="m6 15 6-6 6 6"/>') ?></button>
             <button type="button" class="dv-ib" data-act="search-next" aria-label="<?= e(tt('docview.search_next')) ?>" title="<?= e(tt('docview.search_next')) ?>" data-testid="docview-search-next"><?= $ico('<path d="m6 9 6 6 6-6"/>') ?></button>
           </form>
-          <a class="dv-ib dv-ib--txt" href="<?= e($file) ?>" target="_blank" rel="noopener" aria-label="<?= e(tt('docview.print')) ?>" title="<?= e(tt('docview.print')) ?>" data-testid="docview-print"><?= $ico('<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>') ?><span><?= e(tt('docview.print')) ?></span></a>
+          <?php if (!empty($doc['can_download'])): ?><a class="dv-ib dv-ib--txt" href="<?= e($file) ?>" target="_blank" rel="noopener" aria-label="<?= e(tt('docview.print')) ?>" title="<?= e(tt('docview.print')) ?>" data-testid="docview-print"><?= $ico('<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>') ?><span><?= e(tt('docview.print')) ?></span></a><?php endif; ?>
         </div>
         <div class="dv-body">
           <nav class="dv-thumbs" data-thumbs aria-label="<?= e(tt('docview.thumbs')) ?>" data-testid="docview-thumbs"></nav>

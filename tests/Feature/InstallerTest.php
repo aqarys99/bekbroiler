@@ -51,6 +51,16 @@ final class InstallerTest extends TestCase
         $this->assertFalse(Installer::isInstalled());
     }
 
+    public function testInstallCreatesStarterPages(): void
+    {
+        Installer::install($this->input());
+        $slugs = array_column(Database::fetchAll("SELECT slug FROM pages WHERE kind = 'regular'"), 'slug');
+        foreach (['istoriya', 'missiya-i-celi', 'dokumenty-uchrezhdeniya', 'gossimvolika'] as $slug) {
+            $this->assertContains($slug, $slugs);
+        }
+        $this->assertCount(6, Database::fetchAll("SELECT id FROM pages WHERE kind = 'attestation'"));
+    }
+
     public function testSuccessfulInstall(): void
     {
         $id = Installer::install($this->input());

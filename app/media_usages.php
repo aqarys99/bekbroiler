@@ -11,6 +11,7 @@ $providers = [
     \App\Media\SectionsUsageProvider::class,
     \App\Media\SettingsUsageProvider::class,
     \App\Media\HomeUsageProvider::class,
+    \App\Media\PagesUsageProvider::class,
 ];
 
 if (getenv('APP_ENV') === 'testing') {

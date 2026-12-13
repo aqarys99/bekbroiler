@@ -56,6 +56,9 @@ final class SiteController
             }
             return $this->contacts($params);
         }
+        if ($action === 'documentDownload') {
+            return $this->documentDownload($params); // файл отдаётся без кэша страниц
+        }
         $cached = SiteCache::get($key);
         if ($cached !== null) {
             return $cached;
@@ -152,7 +155,8 @@ final class SiteController
         $title = loc($row, 'title');
         $body = News::renderBody(loc($row, 'body'), 'large', tt('news.video_missing'));
         $docs = Document::publishedForPage((int)$row['id']);
-        return $this->page('page', ['row' => $row, 'heading' => $title, 'body' => $body, 'docs' => $docs], [
+        $gallery = ($row['kind'] ?? 'regular') === 'regular' ? Page::gallery($row) : [];
+        return $this->page('page', ['row' => $row, 'heading' => $title, 'body' => $body, 'docs' => $docs, 'gallery' => $gallery], [
             'key' => $slug, 'path' => '/' . $slug, 'title' => $title,
             'description' => $this->excerpt($body) ?: tt('home.description', ['name' => $this->siteName()]),
         ]);
@@ -326,6 +330,42 @@ final class SiteController
         ]);
     }
 
+    /** Раздел «Аттестация»: карточки всех опубликованных подразделов по порядку меню. */
+    protected function attestation(array $p): string
+    {
+        return $this->page('attestation', ['sections' => Page::publishedAttestation()], [
+            'key' => 'attestatsiya', 'path' => '/attestatsiya', 'title' => tt('att.eyebrow'), 'description' => tt('att.lead'),
+        ]);
+    }
+
+    /**
+     * Скачивание оригинала через маршрут сайта: файл отдаётся, только если скачивание разрешено.
+     * Ограничение: сами файлы лежат в public/uploads/docs под случайными именами; ссылка на оригинал нигде не показывается,
+     * но PDF, который открывается в читалке/книге, браузер получает по прямому адресу.
+     */
+    protected function documentDownload(array $p): string
+    {
+        $doc = Document::findDownloadable((int)($p['id'] ?? 0));
+        if ($doc === null) {
+            throw new HttpException(404);
+        }
+        $path = rtrim(\App\Core\DiskUsage::uploadsDir(), '/') . '/' . ltrim((string)$doc['file_path'], '/');
+        if (str_contains((string)$doc['file_path'], '..') || !is_file($path)) {
+            throw new HttpException(404);
+        }
+        $name = (string)$doc['file_name'] !== '' ? (string)$doc['file_name'] : basename($path);
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: ' . ((string)$doc['file_mime'] !== '' ? (string)$doc['file_mime'] : 'application/octet-stream'));
+        header('Content-Length: ' . (string)filesize($path));
+        header("Content-Disposition: attachment; filename=\"" . preg_replace('/[^A-Za-z0-9._-]/', '_', $name) . "\"; filename*=UTF-8''" . rawurlencode($name));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, max-age=0');
+        readfile($path);
+        exit;
+    }
+
     protected function documentView(array $p): string
     {
         $doc = Document::findPublishedViewable((int)($p['id'] ?? 0));
@@ -337,7 +377,7 @@ final class SiteController
         return $this->page('document-view', [
             'doc' => $doc, 'heading' => $title, 'category' => $cat,
             'date' => !empty($doc['doc_date']) ? date('d.m.Y', (int)strtotime((string)$doc['doc_date'])) : '',
-            'mode' => $doc['kind'] === 'pdf' && (string)$doc['view_mode'] === 'book' ? 'book' : 'reader',
+            'mode' => (string)$doc['view_mode'] === 'book' ? 'book' : 'reader',
             'vendor' => [
                 'docx' => url('/assets/vendor/docx-preview/' . self::DOCXPREVIEW_VERSION . '/docx-preview.min.js'),
                 'jszip' => url('/assets/vendor/jszip/' . self::JSZIP_VERSION . '/jszip.min.js'),

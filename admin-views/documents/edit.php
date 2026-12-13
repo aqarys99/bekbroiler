@@ -1,7 +1,7 @@
 <?php
 /**
  * Изменение полей документа (файл заменяется на экране списка).
- * @var array $doc @var bool $isPdf @var array $values @var array $errors @var array $pages @var array $checkItems @var string $action @var string $back
+ * @var array $doc @var bool $isPdf @var string $ext @var bool $hasPdf @var array $values @var array $errors @var array $pages @var array $checkItems @var string $action @var string $back
  */
 $errFor = static function (string $name) use ($errors): string {
     $m = $errors[$name] ?? null;
@@ -54,19 +54,33 @@ $inv = static fn(string $name): string => !empty($errors[$name]) ? ' aria-invali
       <?= $errFor('valid_until') ?>
     </div>
   </div>
-  <?php if ($isPdf): ?>
-  <div class="field">
-    <label for="documents-view-mode"><?= e(t('documents.form.view_mode')) ?></label>
-    <select class="input select" id="documents-view-mode" name="view_mode" data-testid="documents-edit-view-mode">
-      <option value="reader"<?= $values['view_mode'] !== 'book' ? ' selected' : '' ?>><?= e(t('documents.view.reader')) ?></option>
-      <option value="book"<?= $values['view_mode'] === 'book' ? ' selected' : '' ?>><?= e(t('documents.view.book')) ?></option>
-    </select>
-    <span class="field__hint"><?= e(t('documents.view.hint')) ?></span>
-  </div>
-  <?php endif; ?>
+  <?php $bfPrefix = 'documents'; $bfTest = 'documents-edit'; $bfValues = $values; $bfErrors = $errors; $bfExt = $ext; $bfHasPdf = $hasPdf; $bfPdfInput = false; include __DIR__ . '/_blockfields.php'; ?>
   <label class="check"><input type="checkbox" name="is_published" value="1"<?= !empty($values['is_published']) ? ' checked' : '' ?> data-testid="documents-edit-published"> <?= e(t('documents.edit.published')) ?></label>
   <div class="doc-dates">
     <button type="submit" class="btn btn--md" data-testid="documents-edit-save"><?= e(t('documents.edit.save')) ?></button>
     <a class="btn btn--outline btn--md" href="<?= e($back) ?>" data-testid="documents-edit-cancel"><?= e(t('documents.edit.cancel')) ?></a>
   </div>
 </form>
+<?php if (!$isPdf): ?>
+<section class="card stack doc-form doc-pdfver" data-testid="documents-pdf-section">
+  <h2><?= e(t('documents.pdf.title')) ?></h2>
+  <p class="muted"><?= e(t('documents.pdf.lead')) ?></p>
+  <?php if ($hasPdf): ?>
+  <p data-testid="documents-pdf-current"><span class="doc-badge doc-badge--pdf">PDF</span> <?= e((string)$doc['pdf_name']) ?> · <?= e(format_bytes((int)$doc['pdf_size'])) ?></p>
+  <?php else: ?>
+  <p class="field__hint" data-testid="documents-pdf-none"><?= e(t('documents.view.need_pdf')) ?></p>
+  <?php endif; ?>
+  <form class="doc-dates" method="post" action="<?= e(admin_url('/documents/' . (int)$doc['id'] . '/pdf')) ?>" enctype="multipart/form-data" data-once data-testid="documents-pdf-form">
+    <?= csrf_field() ?>
+    <input class="input" type="file" name="pdf_file" accept=".pdf,application/pdf" required aria-label="<?= e(t('documents.pdf.title')) ?>" data-testid="documents-pdf-file">
+    <button type="submit" class="btn btn--md" data-testid="documents-pdf-attach"><?= e($hasPdf ? t('documents.pdf.replace') : t('documents.pdf.attach')) ?></button>
+  </form>
+  <?php if ($hasPdf): ?>
+  <form method="post" action="<?= e(admin_url('/documents/' . (int)$doc['id'] . '/pdf/delete')) ?>" data-confirm="<?= e(t('documents.pdf.remove_confirm')) ?>" data-once>
+    <?= csrf_field() ?>
+    <button type="submit" class="btn btn--md btn--ghost btn--danger" data-testid="documents-pdf-remove"><?= e(t('documents.pdf.remove')) ?></button>
+  </form>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+<script src="<?= e(asset('admin/documents.js')) ?>" defer></script>
