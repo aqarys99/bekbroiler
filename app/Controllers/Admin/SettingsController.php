@@ -16,7 +16,8 @@ final class SettingsController extends BaseController
     private const TEXT_KEYS = [
         'site_name', 'full_name', 'full_name_kk', 'director', 'director_kk', 'founded_year', 'capacity', 'work_hours',
         'license_number', 'license_date', 'bin', 'disk_quota_mb', 'theme', 'default_lang', 'address', 'address_kk',
-        'email', 'whatsapp', 'instagram', 'facebook', 'telegram', 'twogis',
+        'email', 'whatsapp', 'instagram', 'facebook', 'youtube', 'telegram', 'twogis',
+        'yandex_url', 'yandex_oid', 'yandex_ll', 'feedback_email', 'mail_from',
     ];
 
     public function show(array $params = []): string

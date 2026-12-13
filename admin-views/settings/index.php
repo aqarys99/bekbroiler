@@ -148,19 +148,26 @@ $isPreset = isset($colorNames[$curColor]);
       </div>
       <?php
       $text('email', t('settings.email'), ['type' => 'email', 'max' => 150]);
+      $text('feedback_email', t('settings.feedback_email'), ['type' => 'email', 'max' => 150, 'hint' => t('settings.feedback_email.hint')]);
+      $text('mail_from', t('settings.mail_from'), ['type' => 'email', 'max' => 150, 'hint' => t('settings.mail_from.hint')]);
       $text('whatsapp', t('settings.whatsapp'), ['max' => 25, 'hint' => t('settings.whatsapp.hint')]);
       ?>
     </section>
     <section class="card settings__sec">
       <h2><?= e(t('settings.sec.social')) ?></h2>
       <?php
-      foreach (['instagram', 'facebook', 'telegram', 'twogis'] as $s) {
+      foreach (['instagram', 'facebook', 'youtube', 'telegram', 'twogis'] as $s) {
           $text($s, t('settings.' . $s), ['max' => 300, 'placeholder' => 'https://', 'inputmode' => 'url']);
       }
       ?>
     </section>
     <section class="card settings__sec">
       <h2><?= e(t('settings.sec.map')) ?></h2>
+      <?php
+      $text('yandex_url', t('settings.yandex_url'), ['max' => 300, 'placeholder' => 'https://yandex.kz/maps/org/.../', 'inputmode' => 'url', 'hint' => t('settings.yandex_url.hint')]);
+      $text('yandex_oid', t('settings.yandex_oid'), ['max' => 20, 'inputmode' => 'numeric', 'hint' => t('settings.yandex_oid.hint')]);
+      $text('yandex_ll', t('settings.yandex_ll'), ['max' => 40, 'placeholder' => '69.656243,42.353242', 'hint' => t('settings.yandex_ll.hint')]);
+      ?>
       <div class="field" data-field="map_code">
         <label for="s-map_code"><?= e(t('settings.map')) ?></label>
         <textarea class="input input--area" id="s-map_code" name="map_code" rows="4" maxlength="3000" spellcheck="false"<?= isset($errors['map_code']) ? ' aria-invalid="true"' : '' ?> data-testid="settings-map-code"><?= e($val('map_code')) ?></textarea>

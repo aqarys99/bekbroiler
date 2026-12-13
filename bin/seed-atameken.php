@@ -107,9 +107,26 @@ try {
         'facebook' => 'https://www.facebook.com/share/19v1juTk5q/',
         'youtube' => 'https://www.youtube.com/@Atameken.baqshasy',
         'map_src' => 'https://yandex.kz/map-widget/v1/?ll=69.656243%2C42.353242&mode=search&oid=30032490973&ol=biz&z=16',
+        'yandex_url' => 'https://yandex.kz/maps/org/atameken/30032490973/',
+        'yandex_oid' => '30032490973',
+        'yandex_ll' => '69.656243,42.353242',
+        'feedback_email' => 'atameken.2018@mail.ru',
         'hero_media_id' => $heroId,
     ]);
     $say('Настройки: готово');
+
+    // 3а. демо-обращения (идемпотентно: по имени и телефону)
+    foreach ([
+        ['Айгерим Сейтказиева', '+7 701 234 56 78', 'Здравствуйте! Подскажите, есть ли свободные места в средней группе с сентября?', 'ru', 'new'],
+        ['Данияр Ержанов', '8 707 111 22 33', 'Сәлеметсіз бе! Балабақшаның жұмыс уақытын және төлем мөлшерін білгім келеді.', 'kk', 'done'],
+    ] as [$fn, $fp, $fm, $fl, $fs]) {
+        if (Database::fetchValue('SELECT COUNT(*) FROM feedback WHERE name = ? AND phone = ?', [$fn, $fp]) == 0) {
+            $fid = \App\Models\Feedback::create($fn, $fp, $fm, $fl, '127.0.0.1');
+            if ($fs === 'done') {
+                \App\Models\Feedback::setDone($fid, true, null);
+            }
+        }
+    }
 
     // 4. педагоги (демо; группы привязываются ниже). Идемпотентно: найденная запись дополняется новыми полями.
     $staff = [

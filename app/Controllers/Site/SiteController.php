@@ -3,12 +3,15 @@ declare(strict_types=1);
 
 namespace App\Controllers\Site;
 
+use App\Core\Captcha;
 use App\Core\Clock;
+use App\Core\Session;
 use App\Core\HttpException;
 use App\Core\SiteCache;
 use App\Models\Achievement;
 use App\Models\Album;
 use App\Models\Document;
+use App\Models\Feedback;
 use App\Models\Group;
 use App\Models\Media;
 use App\Models\News;
@@ -45,6 +48,13 @@ final class SiteController
         $pageNo = $action === 'newsList' ? max(1, min(100000, (int)($_GET['page'] ?? 1))) : 1;
         $key = implode('|', [Ctx::origin(), $this->lang, $path, $pageNo, Ctx::$a11y ? 'a11y' : '-', Theme::name(), $this->filterKey($action)]);
         $this->headers();
+        if ($action === 'contacts') {
+            // в странице форма с CSRF-токеном и капчей: не кэшируем и не даём кэшировать браузеру
+            if (!headers_sent()) {
+                header('Cache-Control: no-store');
+            }
+            return $this->contacts($params);
+        }
         $cached = SiteCache::get($key);
         if ($cached !== null) {
             return $cached;
@@ -346,7 +356,33 @@ final class SiteController
     protected function contacts(array $p): string
     {
         $map = (string)setting('map_src', '');
+        $ym = \App\Core\YandexMap::fromSettings();
+        if ($ym !== null && $ym['widget'] !== '') {
+            $map = $ym['widget'];
+            $mapOpen = $ym['open'];
+            $mapRoute = $ym['route'];
+        } elseif ($ym !== null) {
+            $map = '';
+            $mapOpen = $ym['open'];
+            $mapRoute = $ym['route'];
+        } else {
+            ['open' => $mapOpen, 'route' => $mapRoute] = \App\Core\YandexMap::fromEmbed($map);
+        }
+        Session::start();
+        $state = $_SESSION['_contact_form'] ?? null;
+        unset($_SESSION['_contact_form']);
+        $state = is_array($state) ? $state : [];
+        $q = Captcha::question();
         return $this->page('contacts', [
+            'mapOpen' => $mapOpen,
+            'mapRoute' => $mapRoute,
+            'form' => [
+                'action' => Ctx::url('/kontakty'),
+                'sent' => !empty($state['sent']),
+                'errors' => (array)($state['errors'] ?? []),
+                'old' => (array)($state['old'] ?? []) + ['name' => '', 'phone' => '', 'message' => ''],
+                'q' => $q,
+            ],
             'address' => $this->settingLoc('address'),
             'phones' => array_values(array_filter((array)setting('phones', []), 'is_string')),
             'email' => (string)setting('email', ''),
@@ -358,6 +394,53 @@ final class SiteController
             'key' => 'kontakty', 'path' => '/kontakty', 'title' => tt('nav.contacts'),
             'description' => tt('contacts.lead', ['name' => $this->siteName()]),
         ]);
+    }
+
+    /** POST формы обратной связи: CSRF, honeypot, ограничение по IP, капча, сохранение, письмо, PRG. */
+    public function submitContact(array $p = []): string
+    {
+        Ctx::init($this->lang);
+        if ($this->lang === 'kk' && !Ctx::kkEnabled()) {
+            redirect(Ctx::url('/kontakty', [], 'ru'), 302);
+        }
+        Session::start();
+        $back = Ctx::url('/kontakty') . '#feedback';
+        $fail = static function (array $errors, array $old) use ($back): never {
+            $_SESSION['_contact_form'] = ['errors' => $errors, 'old' => $old];
+            redirect($back);
+        };
+        $ip = \App\Core\Auth::ip();
+        $in = [];
+        foreach (['name', 'phone', 'message'] as $k) {
+            $in[$k] = is_string($_POST[$k] ?? null) ? $_POST[$k] : '';
+        }
+        $old = ['name' => mb_substr($in['name'], 0, 100), 'phone' => mb_substr($in['phone'], 0, 30), 'message' => mb_substr($in['message'], 0, 2000)];
+        if (!csrf_verify(is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : null)) {
+            $fail(['form' => 'form.error.csrf'], $old);
+        }
+        if (Feedback::throttled($ip)) {
+            $fail(['form' => 'form.error.throttled'], $old);
+        }
+        Feedback::recordAttempt($ip);
+        $hp = $_POST['website'] ?? '';
+        if (!is_string($hp) || trim($hp) !== '') {
+            // honeypot заполнен: бот. Делаем вид, что всё хорошо, ничего не сохраняем.
+            $_SESSION['_contact_form'] = ['sent' => true];
+            redirect($back);
+        }
+        $res = Feedback::validate($in);
+        $errors = $res['errors'];
+        if (!Captcha::check($_POST['captcha'] ?? null)) {
+            $errors['captcha'] = 'form.error.captcha';
+        }
+        if ($errors) {
+            $fail($errors, $old);
+        }
+        $v = $res['values'];
+        $id = Feedback::create($v['name'], $v['phone'], $v['message'], $this->lang, $ip);
+        Feedback::notify($id, $v['name'], $v['phone'], $v['message'], $this->lang);
+        $_SESSION['_contact_form'] = ['sent' => true];
+        redirect($back);
     }
 
     // ---------------------------------------------------------------- сборка страницы
@@ -455,7 +538,7 @@ final class SiteController
     private function socials(): array
     {
         $out = [];
-        foreach (['instagram', 'facebook', 'telegram', 'twogis'] as $k) {
+        foreach (['instagram', 'facebook', 'youtube', 'telegram', 'twogis'] as $k) {
             $u = (string)setting($k, '');
             if (preg_match('~^https?://~i', $u)) {
                 $out[] = ['key' => $k, 'url' => $u];

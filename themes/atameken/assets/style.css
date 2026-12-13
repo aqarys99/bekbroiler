@@ -571,3 +571,29 @@ html.a11y .at-lang a[aria-current] { background: #fff; color: #000; }
 @media (prefers-reduced-motion: reduce) { .at-slide { transition: none; } }
 html.a11y .at-slide__shade { background: rgba(0, 0, 0, .75); }
 html.a11y .at-slider__btn { border: 2px solid #000; }
+
+/* форма обратной связи */
+.at-map-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.at-feedback { margin-top: 40px; background: #fff; border-radius: 28px; padding: 36px; box-shadow: var(--shadow-card); scroll-margin-top: 90px; }
+.at-feedback__head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+.at-feedback__head h2 { font-size: 30px; }
+.at-feedback__head p { color: var(--muted-2); font-weight: 700; }
+.at-fform { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+.at-ffield { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.at-ffield--wide { grid-column: 1 / -1; }
+.at-ffield--act { justify-content: flex-end; }
+.at-ffield label { font-weight: 800; font-size: 15px; color: var(--navy); }
+.at-ffield input, .at-ffield textarea { font: 700 17px/1.4 var(--font); padding: 13px 16px; border-radius: 16px; border: 2px solid #E8E0D2; background: #FFFDF8; color: var(--navy); width: 100%; }
+.at-ffield textarea { resize: vertical; min-height: 130px; }
+.at-ffield input[aria-invalid="true"], .at-ffield textarea[aria-invalid="true"] { border-color: #B42318; }
+.at-ferr { color: #B42318; font-weight: 700; font-size: 14px; }
+.at-ferr--box { background: #FDECEA; padding: 12px 16px; border-radius: 14px; margin-bottom: 14px; }
+.at-fok { background: #E6F4EA; color: #17703A; font-weight: 800; padding: 16px 20px; border-radius: 16px; font-size: 18px; }
+.at-fhp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 720px) {
+  .at-feedback { padding: 22px; border-radius: 24px; margin-top: 28px; }
+  .at-feedback__head h2 { font-size: 24px; }
+  .at-fform { grid-template-columns: 1fr; }
+}
+html.a11y .at-feedback { box-shadow: none; border: 2px solid #000; }
+html.a11y .at-ffield input, html.a11y .at-ffield textarea { border-color: #000; background: #fff; }

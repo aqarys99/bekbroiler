@@ -23,5 +23,12 @@ $wa = preg_replace('/\D+/', '', $whatsapp);
         <div class="map" data-testid="contacts-map"><iframe src="<?= e($map) ?>" title="<?= e(tt('contacts.map')) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
       <?php endif; ?>
     </div>
+    <?php if (($mapOpen ?? '') !== ''): ?>
+    <p class="fb-map-links">
+      <a class="btn btn-outline" href="<?= e($mapOpen) ?>" target="_blank" rel="noopener" data-testid="contacts-map-open"><?= e(tt('map.open')) ?></a>
+      <a class="btn btn-primary" href="<?= e($mapRoute) ?>" target="_blank" rel="noopener" data-testid="contacts-map-route"><?= e(tt('map.route')) ?></a>
+    </p>
+    <?php endif; ?>
+    <?php include \App\Site\Theme::find('_feedback-form'); ?>
   </div>
 </section>

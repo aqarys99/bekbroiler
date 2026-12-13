@@ -8,6 +8,7 @@ use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\BackupsController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\DocumentsController;
+use App\Controllers\Admin\FeedbackController;
 use App\Controllers\Admin\GalleryController;
 use App\Controllers\Admin\GroupsController;
 use App\Controllers\Admin\HomeController;
@@ -31,6 +32,7 @@ use App\Controllers\Testing\MediaPickerController;
 use App\Controllers\Testing\MediaUsageController;
 use App\Controllers\Testing\SessionController;
 use App\Core\Guard;
+use App\Models\Feedback;
 use App\Core\Router;
 use App\Site\Ctx;
 
@@ -57,6 +59,7 @@ return static function (Router $r): void {
         $r->get($pre . '/dostizheniya', $site('achievements'));
         $r->get($pre . '/otzyvy', $site('reviews'));
         $r->get($pre . '/kontakty', $site('contacts'));
+        $r->post($pre . '/kontakty', static fn(array $p = []) => (new SiteController($lang))->submitContact($p));
     }
     // Корень: язык по умолчанию (302)
     $r->get('/', static function (array $p = []): string {
@@ -203,6 +206,10 @@ return static function (Router $r): void {
     $r->post($a . '/reviews/{id:\d+}/publish', Guard::wrap([ReviewsController::class, 'publish']));
     $r->post($a . '/reviews/{id:\d+}/move', Guard::wrap([ReviewsController::class, 'move']));
     $r->post($a . '/reviews/{id:\d+}/delete', Guard::wrap([ReviewsController::class, 'delete']));
+
+    $r->get($a . '/feedback', Guard::wrap([FeedbackController::class, 'index'], Feedback::ROLE));
+    $r->post($a . '/feedback/{id:\d+}/status', Guard::wrap([FeedbackController::class, 'status'], Feedback::ROLE));
+    $r->post($a . '/feedback/{id:\d+}/delete', Guard::wrap([FeedbackController::class, 'delete'], Feedback::ROLE));
 
     $r->get($a . '/settings', Guard::wrap([SettingsController::class, 'show'], 'owner'));
     $r->post($a . '/settings', Guard::wrap([SettingsController::class, 'save'], 'owner'));

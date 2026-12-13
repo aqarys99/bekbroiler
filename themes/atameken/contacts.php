@@ -4,16 +4,8 @@ use App\Site\Theme;
 
 require_once Theme::find('_helpers');
 $socials = atm_socials(); // с YouTube
-$mapOpen = '';
-$mapRoute = '';
-if ($map !== '' && preg_match('~^https://([a-z0-9.-]+\.)?yandex\.(kz|ru)/~i', $map)) {
-    parse_str((string)parse_url($map, PHP_URL_QUERY), $q);
-    $host = (string)parse_url($map, PHP_URL_HOST);
-    if (isset($q['ll']) && preg_match('/^(-?\d+(\.\d+)?),(-?\d+(\.\d+)?)$/', (string)$q['ll'], $m)) {
-        $mapOpen = 'https://' . $host . '/maps/?' . http_build_query(['ll' => $q['ll'], 'z' => $q['z'] ?? '16', 'pt' => $q['ll']]);
-        $mapRoute = 'https://' . $host . '/maps/?' . http_build_query(['rtext' => '~' . $m[3] . ',' . $m[1], 'rtt' => 'auto']);
-    }
-}
+$mapOpen = (string)($mapOpen ?? '');
+$mapRoute = (string)($mapRoute ?? '');
 ?>
 <div class="at-phead"><div class="at-wrap"><span class="at-eyebrow"><?= e(tt('contacts.eyebrow')) ?></span><h1><?= e(tt('nav.contacts')) ?></h1></div></div>
 <div class="at-wrap at-pbody">
@@ -31,4 +23,11 @@ if ($map !== '' && preg_match('~^https://([a-z0-9.-]+\.)?yandex\.(kz|ru)/~i', $m
       </div>
     <?php endif; ?>
   </div>
+  <?php if ($map === '' && $mapOpen !== ''): ?>
+  <p class="at-map-links">
+    <a class="at-btn at-btn--white at-btn--sm" href="<?= e($mapOpen) ?>" target="_blank" rel="noopener" data-testid="contacts-map-open"><?= atm_icon('external', 16) ?><?= e(tt('map.open')) ?></a>
+    <a class="at-btn at-btn--navy at-btn--sm" href="<?= e($mapRoute) ?>" target="_blank" rel="noopener" data-testid="contacts-map-route"><?= atm_icon('route', 16) ?><?= e(tt('map.route')) ?></a>
+  </p>
+  <?php endif; ?>
+  <?php include Theme::find('_feedback-form'); ?>
 </div>

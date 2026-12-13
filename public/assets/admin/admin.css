@@ -680,3 +680,4 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 @media (max-width: 760px) {
   .hrow--num, .hrow--link { grid-template-columns: 1fr; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 }
+.nav__count{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}

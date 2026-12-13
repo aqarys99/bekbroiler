@@ -11,7 +11,7 @@ final class SettingsValidator
     public const THEMES = ['sun', 'official', 'nature', 'atameken'];
     public const COLORS = ['#C2410C', '#1F5BD8', '#2E8B57', '#0F8B8D', '#D0447A', '#6A4BC4'];
     public const MAP_HOSTS = ['2gis.kz', '2gis.ru', 'yandex.kz', 'yandex.ru'];
-    public const SOCIALS = ['instagram', 'facebook', 'telegram', 'twogis'];
+    public const SOCIALS = ['instagram', 'facebook', 'youtube', 'telegram', 'twogis'];
 
     /** @return array{values:array<string,mixed>,errors:array<string,string>} */
     public static function validate(array $in, ?int $year = null): array
@@ -116,6 +116,32 @@ final class SettingsValidator
             $v[$k] = $str($k);
             if ($v[$k] !== '' && self::cleanUrl($v[$k]) === null) {
                 $err[$k] = t('settings.error.url');
+            }
+        }
+        foreach (['feedback_email', 'mail_from'] as $k) {
+            $v[$k] = $str($k);
+            if ($v[$k] !== '' && !\App\Core\Mailer::validEmail($v[$k])) {
+                $err[$k] = t('settings.error.email');
+            }
+        }
+        // Яндекс Карты: ссылка на организацию (+ необязательные oid и координаты для коротких ссылок)
+        $v['yandex_url'] = $str('yandex_url');
+        if ($v['yandex_url'] !== '' && !YandexMap::isYandexUrl($v['yandex_url'])) {
+            $err['yandex_url'] = t('settings.error.yandex_url');
+        }
+        $v['yandex_oid'] = $str('yandex_oid');
+        if ($v['yandex_oid'] !== '' && !preg_match('/^\d{5,20}$/', $v['yandex_oid'])) {
+            $err['yandex_oid'] = t('settings.error.yandex_oid');
+        } elseif ($v['yandex_oid'] === '' && $v['yandex_url'] !== '' && !isset($err['yandex_url'])) {
+            $v['yandex_oid'] = YandexMap::oidFromUrl($v['yandex_url']) ?? '';
+        }
+        $v['yandex_ll'] = $str('yandex_ll');
+        if ($v['yandex_ll'] !== '') {
+            $pt = YandexMap::parseLl($v['yandex_ll']);
+            if ($pt === null) {
+                $err['yandex_ll'] = t('settings.error.yandex_ll');
+            } else {
+                $v['yandex_ll'] = $pt[0] . ',' . $pt[1];
             }
         }
         $v['map_src'] = '';

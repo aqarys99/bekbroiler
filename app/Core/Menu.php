@@ -29,6 +29,7 @@ final class Menu
                     'icon'   => $item['icon'],
                     'testid' => $item['testid'],
                     'active' => $active,
+                    'badge'  => ($item['badge'] ?? '') === 'feedback_new' ? \App\Models\Feedback::countNew() : 0,
                 ];
             }
             if ($items) {

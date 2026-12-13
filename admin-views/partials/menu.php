@@ -13,7 +13,7 @@ foreach (array_slice(array_filter($words, 'strlen'), 0, 2) as $w) {
   <?php foreach ($menu as $group): ?>
   <span class="nav__group"><?= e($group['label']) ?></span>
   <?php foreach ($group['items'] as $item): ?>
-  <a class="nav__item" href="<?= e($item['url']) ?>" data-testid="<?= e($item['testid']) ?>"<?= $item['active'] ? ' aria-current="page"' : '' ?>><?php $icon = $item['icon']; include __DIR__ . '/icon.php'; ?><?= e($item['label']) ?></a>
+  <a class="nav__item" href="<?= e($item['url']) ?>" data-testid="<?= e($item['testid']) ?>"<?= $item['active'] ? ' aria-current="page"' : '' ?>><?php $icon = $item['icon']; include __DIR__ . '/icon.php'; ?><?= e($item['label']) ?><?php if (!empty($item['badge'])): ?><span class="nav__count" data-testid="<?= e($item['testid']) ?>-count" aria-label="<?= e(t('menu.feedback.badge', ['n' => $item['badge']])) ?>"><?= (int)$item['badge'] ?></span><?php endif; ?></a>
   <?php endforeach; ?>
   <?php endforeach; ?>
   <div class="nav__foot">

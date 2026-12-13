@@ -7,11 +7,15 @@ namespace App\Core;
 final class SecurityHeaders
 {
     /** Заголовки для запроса: админка — строже (нельзя встраивать, ни в какие рамки). */
-    public static function build(bool $admin, bool $https, ?string $mapHost = null, bool $pdfViewer = false): array
+    public static function build(bool $admin, bool $https, ?string $mapHost = null, bool $pdfViewer = false, bool $yandex = false): array
     {
         $frames = ["'self'", 'https://www.youtube-nocookie.com'];
         if ($mapHost !== null && $mapHost !== '') {
             $frames[] = 'https://' . $mapHost;
+        }
+        if ($yandex) {
+            // живая карта Яндекс: виджет на yandex.kz / yandex.ru (адрес берётся из настройки «Яндекс Карты»)
+            array_push($frames, 'https://yandex.kz', 'https://yandex.ru', 'https://yandex.com');
         }
         $csp = [
             "default-src 'self'",
@@ -77,7 +81,13 @@ final class SecurityHeaders
         $adminPrefix = rtrim((string)config('base_path', ''), '/') . '/' . trim((string)config('admin_path', 'admin'), '/');
         $admin = $path === $adminPrefix || str_starts_with($path, $adminPrefix . '/');
         $host = null;
+        $yandex = false;
         if ($withDb) {
+            try {
+                $yandex = !$admin && \App\Core\YandexMap::fromSettings() !== null;
+            } catch (\Throwable $e) {
+                $yandex = false;
+            }
             try {
                 $src = (string)\App\Models\Settings::get('map_src', '');
                 $h = parse_url($src, PHP_URL_HOST);
@@ -87,7 +97,7 @@ final class SecurityHeaders
             }
         }
         $pdfViewer = !$admin && self::isPdfViewerPath($path);
-        foreach (self::build($admin, self::isHttps(), $host, $pdfViewer) as $k => $v) {
+        foreach (self::build($admin, self::isHttps(), $host, $pdfViewer, $yandex) as $k => $v) {
             header($k . ': ' . $v);
         }
     }

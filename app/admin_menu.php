@@ -24,6 +24,7 @@ return [
             ['key' => 'staff', 'label' => 'menu.staff', 'url' => '/staff', 'icon' => 'people', 'role' => 'editor', 'testid' => 'nav-staff'],
             ['key' => 'groups', 'label' => 'menu.groups', 'url' => '/groups', 'icon' => 'people', 'role' => 'editor', 'testid' => 'nav-groups'],
             ['key' => 'achievements', 'label' => 'menu.achievements', 'url' => '/achievements', 'icon' => 'star', 'role' => 'editor', 'testid' => 'nav-achievements'],
+            ['key' => 'feedback', 'label' => 'menu.feedback', 'url' => '/feedback', 'icon' => 'chat', 'role' => 'owner', 'testid' => 'nav-feedback', 'badge' => 'feedback_new'], // роль = Feedback::ROLE
             ['key' => 'reviews', 'label' => 'menu.reviews', 'url' => '/reviews', 'icon' => 'chat', 'role' => 'editor', 'testid' => 'nav-reviews'],
         ],
     ],
