@@ -16,6 +16,7 @@ $npic = is_array($n['cover']) ? media_picture($n['cover'], 'medium', ['alt' => '
   <a class="at-ncard__cover" href="<?= e($nlink) ?>" tabindex="-1" aria-hidden="true" style="background:<?= e($tintBg) ?>;color:<?= e($tintFg) ?>"><?= $npic !== '' ? $npic : atm_icon('news', 44) ?></a>
   <div class="at-ncard__body">
     <time style="color:<?= e($tintFg) ?>" datetime="<?= e(substr((string)$n['published_at'], 0, 10)) ?>"><?= e(atm_local_date((string)$n['published_at'])) ?></time>
+    <?php if (!empty($n['rubric_name'])): ?><a class="at-tag at-tag--yellow" href="<?= e(surl('/novosti', ['rubric' => (int)$n['rubric_id']])) ?>" data-testid="news-card-rubric"><?= e(Ctx::isKk() && $n['rubric_name_kk'] !== '' ? $n['rubric_name_kk'] : $n['rubric_name']) ?></a><?php endif; ?>
     <h3><a href="<?= e($nlink) ?>" data-testid="news-card-link"><?= e($ntitle) ?></a></h3>
     <?php if ($nexcerpt !== ''): ?><p><?= e($nexcerpt) ?></p><?php endif; ?>
     <?php if (Ctx::isKk() && !$kkOk): ?><span class="at-tag at-tag--soft"><?= e(tt('missing.short')) ?></span><?php endif; ?>

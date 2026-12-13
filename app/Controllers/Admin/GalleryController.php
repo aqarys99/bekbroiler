@@ -17,12 +17,21 @@ final class GalleryController extends BaseController
         return $this->page('gallery/index', t('gallery.title'), [
             $this->home(),
             ['label' => t('gallery.title'), 'url' => null],
-        ], ['albums' => Album::all()]);
+        ], ['albums' => Album::all(), 'orderUrl' => admin_url('/gallery/order')]);
+    }
+
+    /** Порядок альбомов после перетаскивания (JSON). */
+    public function orderAlbums(array $params = []): string
+    {
+        $user = $this->currentUser();
+        Album::reorderAlbums(Media::parseIds($_POST['order'] ?? []));
+        Audit::log((int)$user['id'], 'gallery.reorder_albums', 'albums', null);
+        return Json::respond(200, ['ok' => true]);
     }
 
     public function create(array $params = []): string
     {
-        return $this->renderNew(200, ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'event_date' => '', 'group_id' => '', 'is_published' => 1], []);
+        return $this->renderNew(200, ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'event_date' => '', 'group_id' => '', 'news_id' => '', 'is_published' => 1], []);
     }
 
     public function store(array $params = []): string
@@ -86,6 +95,11 @@ final class GalleryController extends BaseController
         $user = $this->currentUser();
         $album = $this->mustFind($params);
         $ids = Media::parseIds($_POST['media_ids'] ?? []);
+        $room = Album::room((int)$album['id']);
+        $limitMsg = $ids && count($ids) > $room ? t('gallery.error.limit', ['max' => Album::MAX_PHOTOS, 'n' => $room]) : null;
+        if ($limitMsg !== null && $room === 0 && Json::wanted()) {
+            return Json::respond(422, ['ok' => false, 'message' => $limitMsg]);
+        }
         $added = $ids ? Album::addMedia((int)$album['id'], $ids) : [];
         if ($added) {
             Audit::log((int)$user['id'], 'gallery.add_photos', 'albums', (int)$album['id']);
@@ -109,9 +123,13 @@ final class GalleryController extends BaseController
                     ], null),
                 ];
             }
-            return Json::respond(200, ['ok' => true, 'added' => count($added), 'cover' => $cover, 'tiles' => $tiles]);
+            return Json::respond(200, ['ok' => true, 'added' => count($added), 'cover' => $cover, 'tiles' => $tiles, 'notice' => $limitMsg]);
         }
-        Flash::set($added ? 'success' : 'error', $added ? 'gallery.flash.added' : 'gallery.flash.nothing_added', ['n' => count($added)]);
+        if ($limitMsg !== null) {
+            Flash::set('error', 'gallery.error.limit', ['max' => Album::MAX_PHOTOS, 'n' => $room]);
+        } else {
+            Flash::set($added ? 'success' : 'error', $added ? 'gallery.flash.added' : 'gallery.flash.nothing_added', ['n' => count($added)]);
+        }
         redirect(admin_url('/gallery/' . (int)$album['id']));
     }
 
@@ -194,7 +212,7 @@ final class GalleryController extends BaseController
             'old'      => $old ?? [
                 'title' => $album['title'], 'title_kk' => $album['title_kk'], 'description' => $album['description'],
                 'description_kk' => $album['description_kk'], 'event_date' => (string)($album['event_date'] ?? ''),
-                'group_id' => $album['group_id'] ?? '',
+                'group_id' => $album['group_id'] ?? '', 'news_id' => $album['news_id'] ?? '',
                 'is_published' => (int)$album['is_published'],
             ],
             'errors'   => $errors,
@@ -209,7 +227,7 @@ final class GalleryController extends BaseController
     private function oldValues(): array
     {
         $v = [];
-        foreach (['title', 'title_kk', 'description', 'description_kk', 'event_date', 'group_id'] as $k) {
+        foreach (['title', 'title_kk', 'description', 'description_kk', 'event_date', 'group_id', 'news_id'] as $k) {
             $v[$k] = self::post($k);
         }
         $v['is_published'] = !empty($_POST['is_published']) ? 1 : 0;

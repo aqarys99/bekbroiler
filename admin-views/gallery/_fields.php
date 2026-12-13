@@ -32,3 +32,17 @@ $gSel = (string)($old['group_id'] ?? '');
   </select>
   <span class="field__hint"><?= e(t('gallery.field.group_hint')) ?></span>
 </div>
+<?php
+$nOpts = \App\Models\News::options();
+$nSel = (string)($old['news_id'] ?? '');
+?>
+<div class="field" data-field="news_id">
+  <label for="g-news_id"><?= e(t('gallery.field.news')) ?></label>
+  <select class="input" id="g-news_id" name="news_id" data-testid="gallery-form-news">
+    <option value=""><?= e(t('gallery.field.news_none')) ?></option>
+    <?php foreach ($nOpts as $nid => $ntitle): ?>
+    <option value="<?= (int)$nid ?>"<?= $nSel === (string)$nid ? ' selected' : '' ?>><?= e($ntitle) ?></option>
+    <?php endforeach; ?>
+  </select>
+  <span class="field__hint"><?= e(t('gallery.field.news_hint')) ?></span>
+</div>

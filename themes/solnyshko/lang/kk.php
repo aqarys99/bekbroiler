@@ -220,4 +220,10 @@ return [
     'map.open' => 'Картадан ашу',
     'map.route' => 'Маршрут құру',
     'social.youtube' => 'YouTube',
+    'news.rubric_all' => 'Барлық айдарлар',
+    'news.rubrics' => 'Айдарлар',
+    'news.video' => 'Бейне',
+    'news.video_instagram' => 'Instagram-да қарау',
+    'news.albums' => 'Жаңалыққа арналған фотоальбомдар',
+    'news.rubric_empty' => 'Бұл айдарда әзірге жаңалық жоқ.',
 ];

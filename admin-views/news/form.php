@@ -5,7 +5,7 @@
  * @var ?array $news @var ?int $id @var array $values @var array $errors @var string $state new|draft|scheduled|published
  * @var bool $conflict @var string $conflictUrl @var string $activeTab @var string $formAction @var string $autosaveUrl @var string $slugUrl
  * @var string $previewUrl @var ?string $deleteUrl @var string $listUrl @var bool $autosave @var bool $showSaveDraft @var array $submitLabels
- * @var string $pubCurrent @var string $tzHint @var string $minDate @var string $slugBase @var int $maxPhotos @var array $mfCover @var array $mfPhotos
+ * @var string $pubCurrent @var string $tzHint @var string $minDate @var string $slugBase @var int $maxPhotos @var array $mfCover @var array $mfPhotos @var array $rubrics @var string $rubricsUrl @var array $albumOptions
  */
 $fv = $values;
 $mode = (string)$fv['publish_mode'];
@@ -164,6 +164,23 @@ $pubOpts = [
         <?= $errFor('photos') ?>
         <p class="field__hint news-card__note"><?= e(t('news.photos.note')) ?></p>
       </section>
+
+      <section class="card news-card" data-testid="news-albums" data-field="albums">
+        <div class="news-card__head">
+          <h2><?= e(t('news.albums.title')) ?></h2>
+        </div>
+        <input type="hidden" name="albums_present" value="1">
+        <?php if (!$albumOptions): ?>
+        <p class="field__hint" data-testid="news-albums-empty"><?= e(t('news.albums.empty')) ?> <a href="<?= e(admin_url('/gallery/new')) ?>"><?= e(t('news.albums.create')) ?></a></p>
+        <?php else: ?>
+        <ul class="news-albums" data-testid="news-albums-list">
+          <?php foreach ($albumOptions as $aid => $aname): ?>
+          <li><label class="check"><input type="checkbox" name="albums[]" value="<?= (int)$aid ?>"<?= in_array((int)$aid, array_map('intval', (array)$fv['albums']), true) ? ' checked' : '' ?> data-testid="news-album-<?= (int)$aid ?>"> <?= e($aname) ?></label></li>
+          <?php endforeach; ?>
+        </ul>
+        <p class="field__hint news-card__note"><?= e(t('news.albums.hint')) ?></p>
+        <?php endif; ?>
+      </section>
     </div>
 
     <aside class="news-side">
@@ -197,6 +214,24 @@ $pubOpts = [
         include __DIR__ . '/../partials/media-field.php';
         ?>
         <?= $errFor('cover_media_id') ?>
+      </section>
+
+      <section class="card news-card" data-field="rubric_id">
+        <label class="news-card__title" for="f-rubric"><?= e(t('news.rubric.label')) ?></label>
+        <select class="input" id="f-rubric" name="rubric_id" data-testid="news-rubric">
+          <option value=""><?= e(t('news.rubric.none')) ?></option>
+          <?php foreach ($rubrics as $rid => $rname): ?>
+          <option value="<?= (int)$rid ?>"<?= (string)$fv['rubric_id'] === (string)$rid ? ' selected' : '' ?>><?= e($rname) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <a class="field__hint" href="<?= e($rubricsUrl) ?>" data-testid="news-rubrics-manage"><?= e(t('news.rubric.manage')) ?></a>
+      </section>
+
+      <section class="card news-card" data-field="video_url">
+        <label class="news-card__title" for="f-video"><?= e(t('news.video.label')) ?></label>
+        <input class="input" type="url" id="f-video" name="video_url" maxlength="500" value="<?= e($fv['video_url']) ?>" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" data-testid="news-video-url"<?= $inv('video_url') ?><?= $desc('video_url', 'news-video-hint') ?>>
+        <span class="field__hint" id="news-video-hint"><?= e(t('news.video.hint')) ?></span>
+        <?= $errFor('video_url') ?>
       </section>
 
       <section class="card news-card" data-field="slug">

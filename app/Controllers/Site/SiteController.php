@@ -15,6 +15,7 @@ use App\Models\Feedback;
 use App\Models\Group;
 use App\Models\Media;
 use App\Models\News;
+use App\Models\NewsRubric;
 use App\Models\Page;
 use App\Models\Review;
 use App\Models\Staff;
@@ -76,6 +77,9 @@ final class SiteController
     /** Фильтры списка педагогов (GET) входят в ключ кэша страницы. */
     private function filterKey(string $action): string
     {
+        if ($action === 'newsList') {
+            return 'r:' . $this->rubricParam();
+        }
         if ($action !== 'staff') {
             return '';
         }
@@ -234,12 +238,23 @@ final class SiteController
         ]);
     }
 
+    /** ?rubric=ID — только существующая рубрика, иначе 0 (без фильтра). */
+    private function rubricParam(): int
+    {
+        $v = $_GET['rubric'] ?? '';
+        $id = is_string($v) && preg_match('/^\d{1,9}$/', $v) ? (int)$v : 0;
+        return $id > 0 && NewsRubric::find($id) !== null ? $id : 0;
+    }
+
     protected function newsList(array $p): string
     {
         $pageNo = max(1, min(100000, (int)($_GET['page'] ?? 1)));
-        $res = News::published($pageNo, self::NEWS_PER_PAGE);
-        return $this->page('news-list', ['news' => $res], [
-            'key' => 'novosti', 'path' => '/novosti', 'query' => $res['page'] > 1 ? ['page' => $res['page']] : [],
+        $rubric = $this->rubricParam();
+        $res = News::published($pageNo, self::NEWS_PER_PAGE, $rubric > 0 ? $rubric : null);
+        $query = ($rubric > 0 ? ['rubric' => $rubric] : []) + ($res['page'] > 1 ? ['page' => $res['page']] : []);
+        $rubrics = array_values(array_filter(NewsRubric::all(), static fn(array $r): bool => $r['news_count'] > 0));
+        return $this->page('news-list', ['news' => $res, 'rubrics' => $rubrics, 'rubric' => $rubric], [
+            'key' => 'novosti', 'path' => '/novosti', 'query' => $query,
             'title' => tt('nav.news') . ($res['page'] > 1 ? ' — ' . tt('news.page', ['n' => $res['page']]) : ''),
             'description' => tt('news.lead'),
         ]);
@@ -259,9 +274,10 @@ final class SiteController
         $excerpt = $kk && trim((string)$row['kk_excerpt']) !== '' ? (string)$row['kk_excerpt'] : (string)$row['excerpt'];
         $bodyHtml = $kk ? (string)$row['kk_body'] : (string)$row['body'];
         $body = News::renderBody($bodyHtml, 'large', tt('news.video_missing'));
-        $cover = is_array($row['cover']) ? $row['cover'] : null;
+        $cover = is_array($row['effective_cover']) ? $row['effective_cover'] : null;
         return $this->page('news-item', [
             'row' => $row, 'heading' => $title, 'body' => $body, 'cover' => $cover, 'photos' => $row['photos'],
+            'video' => $row['video'], 'rubric' => $row['rubric'], 'albums' => Album::publishedForNews((int)$row['id']),
             'date' => $this->date((string)$row['published_at']),
         ], [
             'key' => 'novosti', 'path' => '/novosti/' . $row['slug'], 'title' => $title, 'og_type' => 'article',

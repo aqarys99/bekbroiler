@@ -17,6 +17,7 @@ use App\Controllers\Admin\MediaController;
 use App\Controllers\Admin\MenusController;
 use App\Controllers\Admin\TranslationsController;
 use App\Controllers\Admin\NewsController;
+use App\Controllers\Admin\NewsRubricsController;
 use App\Controllers\Admin\PagesController;
 use App\Controllers\Admin\ProfileController;
 use App\Controllers\Admin\ReviewsController;
@@ -91,6 +92,10 @@ return static function (Router $r): void {
     $r->post($a . '/news', Guard::wrap([NewsController::class, 'store']));
     $r->post($a . '/news/autosave', Guard::wrap([NewsController::class, 'autosave']));
     $r->post($a . '/news/preview', Guard::wrap([NewsController::class, 'previewDraft']));
+    $r->get($a . '/news/rubrics', Guard::wrap([NewsRubricsController::class, 'index']));
+    $r->post($a . '/news/rubrics', Guard::wrap([NewsRubricsController::class, 'store']));
+    $r->post($a . '/news/rubrics/{id:\d+}', Guard::wrap([NewsRubricsController::class, 'update']));
+    $r->post($a . '/news/rubrics/{id:\d+}/delete', Guard::wrap([NewsRubricsController::class, 'delete']));
     $r->get($a . '/news/slug', Guard::wrap([NewsController::class, 'slug']));
     $r->get($a . '/news/{id:\d+}/edit', Guard::wrap([NewsController::class, 'edit']));
     $r->get($a . '/news/{id:\d+}/preview', Guard::wrap([NewsController::class, 'preview']));
@@ -98,6 +103,7 @@ return static function (Router $r): void {
     $r->post($a . '/news/{id:\d+}/delete', Guard::wrap([NewsController::class, 'delete']));
 
     $r->get($a . '/gallery', Guard::wrap([GalleryController::class, 'index']));
+    $r->post($a . '/gallery/order', Guard::wrap([GalleryController::class, 'orderAlbums']));
     $r->get($a . '/gallery/new', Guard::wrap([GalleryController::class, 'create']));
     $r->post($a . '/gallery', Guard::wrap([GalleryController::class, 'store']));
     $r->get($a . '/gallery/{id:\d+}', Guard::wrap([GalleryController::class, 'show']));

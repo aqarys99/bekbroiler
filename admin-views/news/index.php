@@ -18,6 +18,7 @@ $plus = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="cur
     <h1><?= e(t('news.title')) ?></h1>
     <p><?= e(t('news.lead')) ?></p>
   </div>
+  <a class="btn btn--md btn--ghost" href="<?= e(admin_url('/news/rubrics')) ?>" data-testid="news-rubrics"><?= e(t('rubric.manage')) ?></a>
   <?php if (!$noneAtAll): ?>
   <a class="btn btn--md btn--create" href="<?= e($createUrl) ?>" data-testid="news-create"><?= $plus ?><?= e(t('news.create')) ?></a>
   <?php endif; ?>

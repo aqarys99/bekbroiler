@@ -11,6 +11,7 @@ final class Album
     public const TITLE_MAX = 120;
     public const DESC_MAX = 1000;
     public const CAPTION_MAX = 200;
+    public const MAX_PHOTOS = 100;
 
     private const NOW = "strftime('%Y-%m-%d %H:%M:%S','now')";
 
@@ -24,7 +25,7 @@ final class Album
     {
         $rows = Database::fetchAll(
             'SELECT a.*, (SELECT COUNT(*) FROM album_media am WHERE am.album_id = a.id) AS photo_count
-             FROM albums a ORDER BY COALESCE(a.event_date, substr(a.created_at, 1, 10)) DESC, a.id DESC'
+             FROM albums a ORDER BY a.sort, a.id DESC'
         );
         return self::withCovers($rows);
     }
@@ -72,7 +73,7 @@ final class Album
         $rows = Database::fetchAll(
             'SELECT a.*, (SELECT COUNT(*) FROM album_media am WHERE am.album_id = a.id) AS photo_count
              FROM albums a WHERE a.is_published = 1
-             ORDER BY COALESCE(a.event_date, substr(a.created_at, 1, 10)) DESC, a.id DESC'
+             ORDER BY a.sort, a.id DESC'
         );
         $rows = self::withCovers($rows);
         foreach ($rows as &$r) {
@@ -88,7 +89,7 @@ final class Album
         $rows = Database::fetchAll(
             'SELECT a.*, (SELECT COUNT(*) FROM album_media am WHERE am.album_id = a.id) AS photo_count
              FROM albums a WHERE a.is_published = 1 AND a.group_id = ?
-             ORDER BY COALESCE(a.event_date, substr(a.created_at, 1, 10)) DESC, a.id DESC', [$groupId]
+             ORDER BY a.sort, a.id DESC', [$groupId]
         );
         return self::withCovers($rows);
     }
@@ -118,6 +119,8 @@ final class Album
         ];
         $gid = Media::parseIds($in['group_id'] ?? null)[0] ?? null;
         $d['group_id'] = $gid !== null && isset(Group::options()[$gid]) ? $gid : null;
+        $nid = Media::parseIds($in['news_id'] ?? null)[0] ?? null;
+        $d['news_id'] = $nid !== null && Database::fetchValue('SELECT 1 FROM news WHERE id = ?', [$nid]) ? $nid : null;
         $err = [];
         if ($d['title'] === '') {
             $err['title'] = t('gallery.error.title_required');
@@ -160,8 +163,8 @@ final class Album
             'title' => $data['title'], 'title_kk' => $data['title_kk'],
             'description' => $data['description'], 'description_kk' => $data['description_kk'],
             'event_date' => $data['event_date'], 'is_published' => $data['is_published'],
-            'group_id' => $data['group_id'] ?? null,
-            'sort' => (int)Database::fetchValue('SELECT COALESCE(MAX(sort), 0) + 1 FROM albums'),
+            'group_id' => $data['group_id'] ?? null, 'news_id' => $data['news_id'] ?? null,
+            'sort' => (int)Database::fetchValue('SELECT COALESCE(MIN(sort), 1) - 1 FROM albums'), // новый альбом — первым
             'created_by' => $userId,
         ]);
     }
@@ -169,8 +172,8 @@ final class Album
     public static function update(int $id, array $data): void
     {
         Database::query(
-            'UPDATE albums SET title = ?, title_kk = ?, description = ?, description_kk = ?, event_date = ?, is_published = ?, group_id = ?, updated_at = ' . self::NOW . ' WHERE id = ?',
-            [$data['title'], $data['title_kk'], $data['description'], $data['description_kk'], $data['event_date'], $data['is_published'], $data['group_id'] ?? null, $id]
+            'UPDATE albums SET title = ?, title_kk = ?, description = ?, description_kk = ?, event_date = ?, is_published = ?, group_id = ?, news_id = ?, updated_at = ' . self::NOW . ' WHERE id = ?',
+            [$data['title'], $data['title_kk'], $data['description'], $data['description_kk'], $data['event_date'], $data['is_published'], $data['group_id'] ?? null, $data['news_id'] ?? null, $id]
         );
     }
 
@@ -206,9 +209,13 @@ final class Album
                 return [];
             }
             $rows = Media::findMany($mediaIds);
+            $room = self::MAX_PHOTOS - (int)Database::fetchValue('SELECT COUNT(*) FROM album_media WHERE album_id = ?', [$albumId]);
             $sort = (int)Database::fetchValue('SELECT COALESCE(MAX(sort), 0) FROM album_media WHERE album_id = ?', [$albumId]);
             $added = [];
             foreach ($mediaIds as $mid) {
+                if (count($added) >= $room) {
+                    break;
+                }
                 $m = $rows[$mid] ?? null;
                 if ($m === null || $m['type'] !== 'image') {
                     continue;
@@ -224,6 +231,66 @@ final class Album
             }
             return $added;
         });
+    }
+
+    /** Сколько фото ещё можно добавить (лимит MAX_PHOTOS). */
+    public static function room(int $albumId): int
+    {
+        return max(0, self::MAX_PHOTOS - (int)Database::fetchValue('SELECT COUNT(*) FROM album_media WHERE album_id = ?', [$albumId]));
+    }
+
+    /** Новый порядок альбомов (перетаскивание): неизвестные id игнорируются, пропущенные остаются в конце. @param int[] $order */
+    public static function reorderAlbums(array $order): void
+    {
+        Database::immediate(function () use ($order): void {
+            $cur = array_map('intval', array_column(Database::fetchAll('SELECT id FROM albums ORDER BY sort, id DESC'), 'id'));
+            $new = array_values(array_intersect($order, $cur));
+            foreach ([...$new, ...array_values(array_diff($cur, $new))] as $pos => $id) {
+                Database::query('UPDATE albums SET sort = ? WHERE id = ?', [$pos + 1, $id]);
+            }
+        });
+    }
+
+    /** Опубликованные альбомы, привязанные к новости (для страницы новости). */
+    public static function publishedForNews(int $newsId): array
+    {
+        $rows = Database::fetchAll(
+            'SELECT a.*, (SELECT COUNT(*) FROM album_media am WHERE am.album_id = a.id) AS photo_count
+             FROM albums a WHERE a.is_published = 1 AND a.news_id = ? ORDER BY a.sort, a.id DESC', [$newsId]
+        );
+        $rows = self::withCovers($rows);
+        foreach ($rows as &$r) {
+            $r['photos'] = self::photos((int)$r['id']);
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /** Альбомы новости для админки (id, title). @return array<int,array> */
+    public static function forNews(int $newsId): array
+    {
+        return Database::fetchAll('SELECT id, title FROM albums WHERE news_id = ? ORDER BY sort, id DESC', [$newsId]);
+    }
+
+    /** Привязать к новости ровно эти альбомы (остальные от неё отвязываются). @param int[] $albumIds */
+    public static function setNewsAlbums(int $newsId, array $albumIds): void
+    {
+        Database::immediate(function () use ($newsId, $albumIds): void {
+            Database::query('UPDATE albums SET news_id = NULL WHERE news_id = ?', [$newsId]);
+            foreach ($albumIds as $aid) {
+                Database::query('UPDATE albums SET news_id = ? WHERE id = ?', [$newsId, $aid]);
+            }
+        });
+    }
+
+    /** Все альбомы для выбора: [id => название]. @return array<int,string> */
+    public static function options(): array
+    {
+        $o = [];
+        foreach (Database::fetchAll('SELECT id, title FROM albums ORDER BY sort, id DESC') as $r) {
+            $o[(int)$r['id']] = (string)$r['title'];
+        }
+        return $o;
     }
 
     public static function hasMedia(int $albumId, int $mediaId): bool

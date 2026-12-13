@@ -49,6 +49,7 @@
           list.insertAdjacentHTML('beforeend', t.html);
         });
         refresh();
+        if (res.json.notice) { window.alert(res.json.notice); }
       } else {
         window.alert((res.json && res.json.message) || i18n.err_network);
       }

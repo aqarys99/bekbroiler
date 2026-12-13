@@ -8,6 +8,7 @@ use App\Core\Clock;
 use App\Core\Database;
 use App\Core\HtmlSanitizer;
 use App\Core\Slug;
+use App\Core\VideoLink;
 use App\Core\ValidationException;
 use DateTimeImmutable;
 
@@ -160,6 +161,16 @@ final class News
         ];
     }
 
+    /** Новости для выбора (привязка альбома): [id => название], свежие первыми, не более 200. @return array<int,string> */
+    public static function options(): array
+    {
+        $o = [];
+        foreach (Database::fetchAll('SELECT id, title FROM news ORDER BY COALESCE(published_at, updated_at) DESC, id DESC LIMIT 200') as $r) {
+            $o[(int)$r['id']] = (string)$r['title'];
+        }
+        return $o;
+    }
+
     /** Полная запись: kk_*, author_name, cover, photos (по sort), state. */
     public static function find(int $id): ?array
     {
@@ -175,6 +186,12 @@ final class News
     {
         $row['state'] = self::state($row);
         $row['cover'] = $row['cover_media_id'] !== null ? Media::find((int)$row['cover_media_id']) : null;
+        $row['effective_cover'] = $row['cover'] ?? (Database::fetch(
+            "SELECT m.* FROM news_media nm JOIN media m ON m.id = nm.media_id WHERE nm.news_id = ? AND nm.place = 'gallery' ORDER BY nm.sort, nm.media_id LIMIT 1",
+            [(int)$row['id']]
+        ));
+        $row['rubric'] = ($row['rubric_id'] ?? null) !== null ? NewsRubric::find((int)$row['rubric_id']) : null;
+        $row['video'] = VideoLink::parse((string)($row['video_url'] ?? ''));
         $row['photos'] = Database::fetchAll(
             "SELECT m.* FROM news_media nm JOIN media m ON m.id = nm.media_id
              WHERE nm.news_id = ? AND nm.place = 'gallery' ORDER BY nm.sort, nm.media_id",
@@ -187,21 +204,26 @@ final class News
      * Для публичного сайта (I-03): только опубликованные и наступившие.
      * @return array{items:array<int,array>,total:int,page:int,pages:int}
      */
-    public static function published(int $page = 1, int $perPage = 10): array
+    public static function published(int $page = 1, int $perPage = 10, ?int $rubricId = null): array
     {
         $perPage = max(1, $perPage);
         $now = Clock::nowUtc()->format(Clock::FORMAT);
-        $total = (int)Database::fetchValue("SELECT COUNT(*) FROM news WHERE status = 'published' AND published_at <= ?", [$now]);
+        $where = "n.status = 'published' AND n.published_at <= ?" . ($rubricId !== null ? ' AND n.rubric_id = ?' : '');
+        $args = $rubricId !== null ? [$now, $rubricId] : [$now];
+        $total = (int)Database::fetchValue("SELECT COUNT(*) FROM news n WHERE $where", $args);
         $pages = max(1, (int)ceil($total / $perPage));
         $page = max(1, min($page, $pages));
         $rows = Database::fetchAll(
-            "SELECT n.id, n.slug, n.title, n.excerpt, n.published_at, n.cover_media_id,
+            "SELECT n.id, n.slug, n.title, n.excerpt, n.published_at, n.rubric_id,
+                    COALESCE(n.cover_media_id, (SELECT nm.media_id FROM news_media nm WHERE nm.news_id = n.id AND nm.place = 'gallery' ORDER BY nm.sort, nm.media_id LIMIT 1)) AS cover_media_id,
                     COALESCE(k.title, '') AS kk_title, COALESCE(k.excerpt, '') AS kk_excerpt,
+                    COALESCE(r.name, '') AS rubric_name, COALESCE(r.name_kk, '') AS rubric_name_kk,
                     " . self::TRANSLATED_SQL . " AS kk_ready
              FROM news n LEFT JOIN news_translations k ON k.news_id = n.id AND k.lang = 'kk'
-             WHERE n.status = 'published' AND n.published_at <= ?
+             LEFT JOIN news_rubrics r ON r.id = n.rubric_id
+             WHERE $where
              ORDER BY n.published_at DESC, n.id DESC LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
-            [$now]
+            $args
         );
         $covers = Media::findMany(array_filter(array_map(static fn($r) => $r['cover_media_id'], $rows), static fn($v) => $v !== null));
         foreach ($rows as &$r) {
@@ -209,7 +231,7 @@ final class News
             $r['cover'] = $r['cover_media_id'] !== null ? ($covers[(int)$r['cover_media_id']] ?? null) : null;
         }
         unset($r);
-        return ['items' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages];
+        return ['items' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages, 'rubric' => $rubricId];
     }
 
     public static function findPublishedBySlug(string $slug): ?array
@@ -480,6 +502,24 @@ final class News
             }
         }
 
+        // рубрика и видео
+        $rubric = Media::parseIds($post['rubric_id'] ?? null)[0] ?? null;
+        if ($rubric !== null && NewsRubric::find($rubric) === null) {
+            $rubric = null;
+        }
+        $videoUrl = self::line(self::str($post, 'video_url'));
+        if ($videoUrl !== '') {
+            $link = VideoLink::parse($videoUrl);
+            if ($link === null) {
+                $videoUrl = $strict ? $videoUrl : '';
+                if ($strict) {
+                    $errors['video_url'] = t('news.error.video_url');
+                }
+            } else {
+                $videoUrl = $link['url'];
+            }
+        }
+
         // статус
         $intent = $forceIntent ?? (self::str($post, 'intent') === 'draft' ? 'draft' : 'submit');
         $mode = self::str($post, 'publish_mode');
@@ -520,7 +560,7 @@ final class News
             'data' => [
                 'title' => $title, 'excerpt' => $excerpt, 'body' => $bodies['body_ru'] ?? '',
                 'title_kk' => $titleKk, 'excerpt_kk' => $excerptKk, 'body_kk' => $bodies['body_kk'] ?? '',
-                'cover_media_id' => $cover, 'photos' => $photos,
+                'cover_media_id' => $cover, 'photos' => $photos, 'rubric_id' => $rubric, 'video_url' => $videoUrl,
                 'status' => $status, 'published_at' => $publishedAt,
                 'slug' => $slug, 'form_key' => preg_match('/^[a-f0-9]{32}$/', $formKey) ? $formKey : null,
             ],
@@ -577,7 +617,8 @@ final class News
                 $before = $current !== null ? self::state($current) : null;
                 $cols = [
                     'slug' => $slug, 'title' => $data['title'], 'excerpt' => $data['excerpt'], 'body' => $data['body'],
-                    'cover_media_id' => $data['cover_media_id'], 'status' => $data['status'],
+                    'cover_media_id' => $data['cover_media_id'], 'rubric_id' => $data['rubric_id'] ?? null,
+                    'video_url' => (string)($data['video_url'] ?? ''), 'status' => $data['status'],
                     'published_at' => $data['published_at'], 'updated_by' => $userId, 'updated_at' => $nowStr,
                 ];
                 if ($current === null) {

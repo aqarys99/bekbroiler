@@ -339,6 +339,12 @@ try {
         $prep['data']['published_at'] = $at;
         News::save(null, $prep['data'], $ownerId, null);
     }
+    // рубрики демо-новостей (рубрики-справочник создаёт миграция 019)
+    $rubricId = static fn(string $name): ?int => ($v = Database::fetchValue('SELECT id FROM news_rubrics WHERE name = ?', [$name])) !== null ? (int)$v : null;
+    Database::query('UPDATE news SET rubric_id = ? WHERE title LIKE ? AND rubric_id IS NULL', [$rubricId('Достижения'), 'Наш воспитатель%']);
+    Database::query('UPDATE news SET rubric_id = ? WHERE title LIKE ? AND rubric_id IS NULL', [$rubricId('Мероприятия'), 'Третье место%']);
+    Database::query('UPDATE news SET rubric_id = ? WHERE title LIKE ? AND rubric_id IS NULL', [$rubricId('Достижения'), 'Наши спортсмены%']);
+    // видео: ссылка на конкретный ролик канала https://www.youtube.com/@Atameken.baqshasy не передана — поле оставлено пустым
     $say('Новости: ' . count($news));
 
     // 10. альбомы
@@ -348,10 +354,12 @@ try {
         ['Наши занятия', 'Сабақтарымыз', '2026-09-15', ['alb-lessons.jpg', 'group3.jpg', 'group4.jpg', 'hero.jpg']],
         ['Праздники и игры', 'Мерекелер мен ойындар', '2026-05-01', ['alb-holiday.jpg', 'news1.jpg', 'group1.jpg']],
     ];
+    $albumsCreated = false;
     foreach ($albums as [$ru, $kk, $date, $files]) {
         if (Database::fetchValue('SELECT 1 FROM albums WHERE title = ?', [$ru]) !== null) {
             continue;
         }
+        $albumsCreated = true;
         $id = Album::create(['title' => $ru, 'title_kk' => $kk, 'description' => '', 'description_kk' => '',
             'event_date' => $date, 'is_published' => 1], $ownerId);
         Album::addMedia($id, array_map(static fn(string $f): int => $photo($f, $kk), $files));
@@ -359,6 +367,12 @@ try {
     // альбомы групп: показываются на странице группы
     Database::query('UPDATE albums SET group_id = ? WHERE title = ?', [$groupIds['Младшие группы'], 'Зимняя прогулка']);
     Database::query('UPDATE albums SET group_id = ? WHERE title = ?', [$groupIds['Старшие группы'], 'Наши занятия']);
+    // порядок альбомов: свежие по дате сверху (дальше правится перетаскиванием в админке)
+    if ($albumsCreated) {
+        Album::reorderAlbums(array_map('intval', array_column(Database::fetchAll('SELECT id FROM albums ORDER BY event_date DESC, id DESC'), 'id')));
+    }
+    // альбом привязан к новости: показывается на странице новости
+    Database::query('UPDATE albums SET news_id = (SELECT id FROM news WHERE title LIKE ? LIMIT 1) WHERE title = ? AND news_id IS NULL', ['Третье место%', 'Конкурсы и победы']);
     $say('Альбомы: ' . count($albums));
 
     // 10а. главная из блоков: слайды, приветствие, цифры (повторный запуск ничего не дублирует)

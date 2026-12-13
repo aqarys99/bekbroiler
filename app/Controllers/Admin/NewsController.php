@@ -10,9 +10,11 @@ use App\Core\Json;
 use App\Core\Slug;
 use App\Core\ValidationException;
 use App\Core\View;
+use App\Models\Album;
 use App\Models\Media;
 use App\Models\News;
 use App\Models\NewsConflictException;
+use App\Models\NewsRubric;
 
 final class NewsController extends BaseController
 {
@@ -89,6 +91,7 @@ final class NewsController extends BaseController
         } catch (ValidationException $e) {
             return $this->renderForm(422, null, $values, $e->errors());
         }
+        $this->linkAlbums($res['id']);
         return $this->afterSave($res);
     }
 
@@ -118,7 +121,18 @@ final class NewsController extends BaseController
         } catch (\OutOfBoundsException) {
             abort(404);
         }
+        $this->linkAlbums($res['id']);
         return $this->afterSave($res);
+    }
+
+    /** Альбомы, выбранные в форме новости: привязка к новости (в форме есть скрытый маркер albums_present). */
+    private function linkAlbums(int $newsId): void
+    {
+        if (self::post('albums_present') !== '1') {
+            return;
+        }
+        $ids = array_values(array_intersect(Media::parseIds($_POST['albums'] ?? []), array_keys(Album::options())));
+        Album::setNewsAlbums($newsId, $ids);
     }
 
     public function autosave(array $params = []): string
@@ -286,7 +300,7 @@ final class NewsController extends BaseController
                 'id' => null, 'version' => null, 'form_key' => News::newFormKey(),
                 'title_ru' => '', 'excerpt_ru' => '', 'body_ru' => '',
                 'title_kk' => '', 'excerpt_kk' => '', 'body_kk' => '',
-                'cover_media_id' => null, 'photos' => [],
+                'cover_media_id' => null, 'photos' => [], 'rubric_id' => '', 'video_url' => '', 'albums' => [],
                 'publish_mode' => 'now', 'publish_date' => '', 'publish_time' => '09:00',
                 'slug' => '', 'slug_auto' => '1', 'tab' => 'ru',
             ];
@@ -302,6 +316,8 @@ final class NewsController extends BaseController
             'body_kk' => News::bodyForEditor((string)$news['kk_body']),
             'cover_media_id' => $news['cover_media_id'] !== null ? (int)$news['cover_media_id'] : null,
             'photos' => array_map(static fn(array $m): int => (int)$m['id'], (array)$news['photos']),
+            'rubric_id' => $news['rubric_id'] !== null ? (string)(int)$news['rubric_id'] : '', 'video_url' => (string)$news['video_url'],
+            'albums' => array_map(static fn(array $a): int => (int)$a['id'], Album::forNews((int)$news['id'])),
             'publish_mode' => match ($state) { 'published' => 'now', 'scheduled' => 'later', default => 'draft' },
             'publish_date' => $state === 'scheduled' && $local ? $local->format('Y-m-d') : '',
             'publish_time' => $state === 'scheduled' && $local ? $local->format('H:i') : '09:00',
@@ -320,6 +336,9 @@ final class NewsController extends BaseController
         $v['body_kk'] = News::bodyForEditor((string)$data['body_kk']);
         $v['cover_media_id'] = Media::parseIds($_POST['cover_media_id'] ?? null)[0] ?? null;
         $v['photos'] = Media::parseIds($_POST['photos'] ?? []);
+        $v['rubric_id'] = (string)(Media::parseIds($_POST['rubric_id'] ?? null)[0] ?? '');
+        $v['video_url'] = self::post('video_url');
+        $v['albums'] = Media::parseIds($_POST['albums'] ?? []);
         $mode = self::post('publish_mode');
         $v['publish_mode'] = in_array($mode, ['draft', 'now', 'later'], true) ? $mode : $v['publish_mode'];
         $v['publish_date'] = self::post('publish_date');
@@ -388,6 +407,9 @@ final class NewsController extends BaseController
             'minDate'      => $now->setTimezone(Clock::timezone())->format('Y-m-d'),
             'slugBase'     => $host . rtrim((string)config('base_path', ''), '/') . '/novosti/',
             'maxPhotos'    => (int)config('news.max_photos', 50),
+            'rubrics'      => NewsRubric::options(),
+            'rubricsUrl'   => admin_url('/news/rubrics'),
+            'albumOptions' => Album::options(),
             'mfCover'      => $mfBase + ['name' => 'cover_media_id', 'label' => t('news.cover.title'), 'multiple' => false,
                 'values' => Media::pickerValues($coverIds)],
             'mfPhotos'     => $mfBase + ['name' => 'photos', 'label' => t('news.photos.title'), 'multiple' => true, 'sortable' => true,

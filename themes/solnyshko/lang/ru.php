@@ -220,4 +220,10 @@ return [
     'map.open' => 'Открыть на карте',
     'map.route' => 'Построить маршрут',
     'social.youtube' => 'YouTube',
+    'news.rubric_all' => 'Все рубрики',
+    'news.rubrics' => 'Рубрики',
+    'news.video' => 'Видео',
+    'news.video_instagram' => 'Смотреть в Instagram',
+    'news.albums' => 'Фотоальбомы к новости',
+    'news.rubric_empty' => 'В этой рубрике пока нет новостей.',
 ];

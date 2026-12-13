@@ -681,3 +681,11 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
   .hrow--num, .hrow--link { grid-template-columns: 1fr; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 }
 .nav__count{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+
+.rubric-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.rubric-row__form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;min-width:0}
+.rubric-row__form .input{width:220px;max-width:100%}
+.news-albums{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.album-grid--sortable .album-card{cursor:grab}
+.album-grid li.is-dragging{opacity:.4}
+.album-grid li.is-over .album-card{border-color:var(--accent);border-style:dashed}

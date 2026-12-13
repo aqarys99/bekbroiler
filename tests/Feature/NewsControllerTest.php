@@ -83,7 +83,7 @@ final class NewsControllerTest extends AuthTestCase
             $seen++;
             $this->assertSame('editor', Guard::roleOf($route['handler']), $route['method'] . ' ' . $route['pattern']);
         }
-        $this->assertSame(10, $seen);
+        $this->assertSame(14, $seen);
     }
 
     public function testEditorCanDoEverythingOnForeignNews(): void

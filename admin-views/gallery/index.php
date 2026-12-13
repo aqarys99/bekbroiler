@@ -1,5 +1,5 @@
 <?php
-/** @var array $albums */
+/** @var array $albums @var string $orderUrl */
 ?>
 <div class="page-head">
   <div>
@@ -12,9 +12,10 @@
 <?php if (!$albums): ?>
 <p class="empty" data-testid="gallery-empty"><?= e(t('gallery.empty')) ?></p>
 <?php else: ?>
-<ul class="album-grid" data-testid="gallery-grid">
+<?php if (count($albums) > 1): ?><p class="muted" data-testid="gallery-order-hint"><?= e(t('gallery.albums.order_hint')) ?></p><?php endif; ?>
+<ul class="album-grid album-grid--sortable" data-testid="gallery-grid" data-order-url="<?= e($orderUrl) ?>" data-csrf="<?= e(csrf_token()) ?>" data-failed="<?= e(t('gallery.reorder_failed')) ?>">
   <?php foreach ($albums as $a): ?>
-  <li>
+  <li draggable="true" data-album-id="<?= (int)$a['id'] ?>" data-testid="gallery-album-item">
     <a class="album-card" href="<?= e(admin_url('/gallery/' . (int)$a['id'])) ?>" data-testid="gallery-album" data-album-id="<?= (int)$a['id'] ?>">
       <span class="album-card__cover"><?php if ($a['cover']): ?><?= media_picture($a['cover'], 'thumb', ['sizes' => '260px', 'alt' => '']) ?><?php else: ?><span class="album-card__none"><?= e(t('gallery.no_cover')) ?></span><?php endif; ?></span>
       <b><?= e($a['title']) ?></b>
@@ -25,3 +26,4 @@
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
+<script src="<?= e(asset('admin/gallery-albums.js')) ?>" defer></script>

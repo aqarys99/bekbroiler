@@ -298,3 +298,8 @@ html.a11y .menu-toggle { color: #000; }
 .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 720px) { .fb { padding: 18px; } .fb-form { grid-template-columns: 1fr; } }
 html.a11y .fb { border: 2px solid #000; }
+.rubric-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.rubric-filter .tag { margin: 0; text-decoration: none; }
+.rubric-filter .tag[aria-current] { background: var(--primary); color: var(--on-primary); }
+.news-video { margin: 24px 0; max-width: 720px; }
+a.tag { text-decoration: none; }

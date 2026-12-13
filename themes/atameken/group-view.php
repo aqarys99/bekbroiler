@@ -18,26 +18,29 @@ $pic = is_array($g['photo']) ? media_picture($g['photo'], 'large', ['alt' => $he
   </div>
 </div>
 <div class="at-wrap at-pbody" data-testid="group-detail">
-  <div class="at-profile">
-    <?php if ($pic !== ''): ?><div class="at-profile__photo at-profile__photo--rect"><?= $pic ?></div><?php endif; ?>
-    <div class="at-profile__body">
-      <?php if (trim(strip_tags($body, '<img><div>')) !== ''): ?><section><h2><?= e(tt('groups.about')) ?></h2><div class="at-prose" data-testid="group-detail-body"><?= $body /* санитизировано при сохранении */ ?></div></section><?php endif; ?>
+  <div class="at-gcols<?= $pic === '' ? ' at-gcols--nophoto' : '' ?>">
+    <div class="at-gcols__side">
+      <?php if ($pic !== ''): ?><div class="at-profile__photo at-profile__photo--rect at-gcols__photo"><?= $pic ?></div><?php endif; ?>
       <?php if ($g['teachers'] || $g['assistant']): ?>
-      <section><h2><?= e(tt('groups.teachers')) ?></h2>
+      <div class="at-gcols__teachers"><h2 class="at-gh"><?= e(tt('groups.teachers')) ?></h2>
         <ul class="at-people" data-testid="group-detail-teachers">
           <?php foreach ($g['teachers'] as $t): ?><li><a href="<?= e(surl('/pedagogi/' . (int)$t['id'])) ?>" data-testid="group-detail-teacher"><b><?= e(loc($t, 'full_name', null, false)) ?></b><small><?= e(loc($t, 'position', null, false)) ?></small></a></li><?php endforeach; ?>
           <?php if ($g['assistant']): ?><li><a href="<?= e(surl('/pedagogi/' . (int)$g['assistant']['id'])) ?>" data-testid="group-detail-assistant"><b><?= e(loc($g['assistant'], 'full_name', null, false)) ?></b><small><?= e(tt('groups.assistant')) ?></small></a></li><?php endif; ?>
         </ul>
-      </section>
+      </div>
+      <?php endif; ?>
+    </div>
+    <div class="at-gcols__main">
+      <?php if (trim(strip_tags($body, '<img><div>')) !== ''): ?><div class="at-gcols__about"><h2 class="at-gh"><?= e(tt('groups.about')) ?></h2><div class="at-prose" data-testid="group-detail-body"><?= $body /* санитизировано при сохранении */ ?></div></div><?php endif; ?>
+      <?php if ($g['schedule']): ?>
+      <div class="at-gcols__schedule"><h2 class="at-gh"><?= e(tt('groups.schedule')) ?></h2>
+        <div class="at-schedule at-schedule--one" data-testid="group-detail-schedule">
+          <?php foreach ($g['schedule'] as $it): ?><div class="at-slot"><time><?= e($it['time_range']) ?></time><span><?= e(loc($it, 'text', null, false)) ?></span></div><?php endforeach; ?>
+        </div>
+      </div>
       <?php endif; ?>
     </div>
   </div>
-  <?php if ($g['schedule']): ?>
-  <h2 class="at-subh at-subh--gap"><?= e(tt('groups.schedule')) ?></h2>
-  <div class="at-schedule" data-testid="group-detail-schedule">
-    <?php foreach ($g['schedule'] as $it): ?><div class="at-slot"><time><?= e($it['time_range']) ?></time><span><?= e(loc($it, 'text', null, false)) ?></span></div><?php endforeach; ?>
-  </div>
-  <?php endif; ?>
   <?php if ($g['albums']): ?>
   <h2 class="at-subh at-subh--gap"><?= e(tt('groups.albums')) ?></h2>
   <div class="at-grid at-grid--albums" data-testid="group-detail-albums">
