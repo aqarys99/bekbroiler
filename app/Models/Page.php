@@ -144,6 +144,16 @@ final class Page
         return Database::fetchAll('SELECT id, slug, title, title_kk, updated_at FROM pages WHERE is_published = 1 ORDER BY sort, id');
     }
 
+    /** Для сайта: показанные страницы аттестации по порядку (карточки на главной и в разделе), с числом показанных документов. */
+    public static function publishedAttestation(): array
+    {
+        return Database::fetchAll(
+            "SELECT p.id, p.slug, p.title, p.title_kk,
+                    (SELECT COUNT(*) FROM documents d WHERE d.page_id = p.id AND d.is_published = 1) AS docs_count
+             FROM pages p WHERE p.kind = 'attestation' AND p.is_published = 1 ORDER BY p.sort, p.id"
+        );
+    }
+
     public static function schedule(): array
     {
         return Database::fetchAll('SELECT * FROM schedule_items ORDER BY sort, id');

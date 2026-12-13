@@ -825,6 +825,8 @@ return [
     'settings.theme.official.desc' => 'Қатаң, мемлекеттік органдарға арналған',
     'settings.theme.nature' => 'Табиғат',
     'settings.theme.nature.desc' => 'Жасыл, тыныш',
+    'settings.theme.atameken' => 'Атамекен',
+    'settings.theme.atameken.desc' => 'Жарқын, қою көк және қызғылт сары',
     'settings.theme.selected' => 'Таңдалған',
     'settings.color' => 'Негізгі түс',
     'settings.color.custom' => 'Өз түсіңіз (мысалы, #1F5BD8)',

@@ -825,6 +825,8 @@ return [
     'settings.theme.official.desc' => 'Строгая, для госорганов',
     'settings.theme.nature' => 'Природа',
     'settings.theme.nature.desc' => 'Зелёная, спокойная',
+    'settings.theme.atameken' => 'Атамекен',
+    'settings.theme.atameken.desc' => 'Яркая, тёмно-синий и оранжевый',
     'settings.theme.selected' => 'Выбрана',
     'settings.color' => 'Основной цвет',
     'settings.color.custom' => 'Свой цвет (например, #1F5BD8)',

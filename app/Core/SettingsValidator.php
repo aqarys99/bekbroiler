@@ -8,7 +8,7 @@ use App\Models\Media;
 /** Проверка формы «Настройки». Возвращает значения для сохранения и ошибки по полям. */
 final class SettingsValidator
 {
-    public const THEMES = ['sun', 'official', 'nature'];
+    public const THEMES = ['sun', 'official', 'nature', 'atameken'];
     public const COLORS = ['#C2410C', '#1F5BD8', '#2E8B57', '#0F8B8D', '#D0447A', '#6A4BC4'];
     public const MAP_HOSTS = ['2gis.kz', '2gis.ru', 'yandex.kz', 'yandex.ru'];
     public const SOCIALS = ['instagram', 'facebook', 'telegram', 'twogis'];

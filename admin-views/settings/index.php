@@ -19,6 +19,7 @@ $themes = [
     'sun' => ['#FFF8EC', '#FB8500'],
     'official' => ['#F3F5F9', '#1F4E9C'],
     'nature' => ['#F1F8F2', '#2E8B57'],
+    'atameken' => ['#FFF8EE', '#C9441A'],
 ];
 $colorNames = ['#C2410C' => 'orange', '#1F5BD8' => 'blue', '#2E8B57' => 'green', '#0F8B8D' => 'teal', '#D0447A' => 'pink', '#6A4BC4' => 'violet'];
 $curColor = strtoupper($val('color') ?: '#C2410C');
