@@ -446,6 +446,10 @@ final class News
             }
             return mb_substr($v, 0, $max);
         };
+        $seo = [];
+        foreach (Page::SEO_FIELDS as $sk => $max) {
+            $seo[$sk] = $limit(self::line(self::str($post, $sk)), $max, $sk);
+        }
         $title = $limit($title, self::TITLE_MAX, 'title_ru');
         $titleKk = $limit($titleKk, self::TITLE_MAX, 'title_kk');
         $excerpt = $limit($excerpt, self::EXCERPT_MAX, 'excerpt_ru');
@@ -563,7 +567,7 @@ final class News
                 'cover_media_id' => $cover, 'photos' => $photos, 'rubric_id' => $rubric, 'video_url' => $videoUrl,
                 'status' => $status, 'published_at' => $publishedAt,
                 'slug' => $slug, 'form_key' => preg_match('/^[a-f0-9]{32}$/', $formKey) ? $formKey : null,
-            ],
+            ] + $seo,
             'errors' => $errors,
         ];
     }
@@ -620,7 +624,7 @@ final class News
                     'cover_media_id' => $data['cover_media_id'], 'rubric_id' => $data['rubric_id'] ?? null,
                     'video_url' => (string)($data['video_url'] ?? ''), 'status' => $data['status'],
                     'published_at' => $data['published_at'], 'updated_by' => $userId, 'updated_at' => $nowStr,
-                ];
+                ] + array_intersect_key($data, Page::SEO_FIELDS);
                 if ($current === null) {
                     $newId = Database::insert('news', $cols + [
                         'author_id' => $userId, 'version' => 1, 'form_key' => $data['form_key'], 'created_at' => $nowStr,

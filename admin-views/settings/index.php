@@ -1,5 +1,5 @@
 <?php
-/** @var array $f @var array $errors @var string $activeTab @var string $diskLine @var array $logoField @var array $heroField */
+/** @var array $f @var array $errors @var string $activeTab @var string $diskLine @var array $logoField @var array $heroField @var array $faviconField @var array $themeOptions @var array $contrast */
 $val = static fn(string $k): string => (string)($f[$k] ?? '');
 $err = static function (string $k) use ($errors): string {
     return isset($errors[$k]) ? '<span class="field__error" data-testid="settings-' . e(str_replace('_', '-', $k)) . '-error">' . e($errors[$k]) . '</span>' : '';
@@ -14,7 +14,8 @@ $text = static function (string $k, string $label, array $o = []) use ($f, $erro
       <?= $err($k) ?>
     </div><?php
 };
-$tabs = ['main' => t('settings.tab.main'), 'look' => t('settings.tab.look'), 'contacts' => t('settings.tab.contacts')];
+$tabs = ['main' => t('settings.tab.main'), 'look' => t('settings.tab.look'), 'seo' => t('settings.tab.seo'), 'contacts' => t('settings.tab.contacts')];
+$sectionLabels = ['staff' => 'menu.staff', 'groups' => 'menu.groups', 'news' => 'menu.news', 'gallery' => 'menu.gallery', 'videos' => 'menu.videos', 'documents' => 'menu.documents', 'achievements' => 'menu.achievements', 'reviews' => 'menu.reviews'];
 $themes = [
     'sun' => ['#FFF8EC', '#FB8500'],
     'official' => ['#F3F5F9', '#1F4E9C'],
@@ -110,8 +111,45 @@ $isPreset = isset($colorNames[$curColor]);
           <?php $mf = $heroField; $mf['hint'] = t('settings.hero.hint'); $mf['openLabel'] = t('settings.hero.change'); include __DIR__ . '/../partials/media-field.php'; ?>
           <?= $err('hero_media_id') ?>
         </div>
+        <div class="field" data-testid="settings-favicon-field">
+          <?php $mf = $faviconField; $mf['hint'] = t('settings.favicon.hint'); $mf['openLabel'] = t('settings.favicon.change'); include __DIR__ . '/../partials/media-field.php'; ?>
+          <?= $err('favicon_media_id') ?>
+        </div>
       </div>
+      <?php if (!empty($themeOptions['secondary'])): $sec = (array)$themeOptions['secondary']; ?>
+      <div class="field" data-field="color2">
+        <label for="s-color2_custom"><?= e(t('settings.color2')) ?></label>
+        <input class="input input--short" id="s-color2_custom" name="color2_custom" maxlength="7" placeholder="<?= e((string)($sec['default'] ?? '#0E8079')) ?>" value="<?= e($val('color2')) ?>"<?= isset($errors['color2']) ? ' aria-invalid="true"' : '' ?> data-testid="settings-color2">
+        <span class="field__hint"><?= e(t('settings.color2.hint', ['def' => (string)($sec['default'] ?? '')])) ?></span>
+        <?= $err('color2') ?>
+      </div>
+      <?php endif; ?>
+      <?php if (!empty($themeOptions['fonts'])): ?>
+      <div class="field" data-field="theme_font">
+        <label for="s-theme_font"><?= e(t('settings.font')) ?></label>
+        <select class="input input--short" id="s-theme_font" name="theme_font" data-testid="settings-font">
+          <?php foreach ((array)$themeOptions['fonts'] as $fn): ?>
+          <option value="<?= e($fn) ?>"<?= ($val('theme_font') === $fn || ($val('theme_font') === '' && $fn === $themeOptions['fonts'][0])) ? ' selected' : '' ?>><?= e(t('settings.font.' . $fn)) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <span class="field__hint"><?= e(t('settings.font.hint')) ?></span>
+        <?= $err('theme_font') ?>
+      </div>
+      <?php endif; ?>
+      <?php foreach ((array)$contrast as $w): ?>
+      <p class="alert alert--warning" role="status" data-testid="settings-color-warning"><?= e($w) ?></p>
+      <?php endforeach; ?>
     </section>
+    <?php if (can('settings_tech', 'edit')): ?>
+    <section class="card settings__sec" data-testid="settings-sections">
+      <h2><?= e(t('settings.sec.sections')) ?></h2>
+      <p class="field__hint"><?= e(t('settings.sections.hint')) ?></p>
+      <input type="hidden" name="sections_form" value="1">
+      <?php foreach ($sectionLabels as $sk => $lk): ?>
+      <label class="check"><input type="checkbox" name="sections_on[]" value="<?= e($sk) ?>"<?= in_array($sk, (array)($f['sections_on'] ?? []), true) ? ' checked' : '' ?> data-testid="settings-section-<?= e($sk) ?>"> <?= e(t($lk)) ?></label>
+      <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
     <section class="card settings__sec">
       <h2><?= e(t('settings.sec.langs')) ?></h2>
       <div class="settings__line">
@@ -134,6 +172,35 @@ $isPreset = isset($colorNames[$curColor]);
     <section class="card settings__sec settings__line">
       <div><h2><?= e(t('settings.a11y')) ?></h2><span class="field__hint"><?= e(t('settings.a11y.hint')) ?></span></div>
       <label class="check"><input type="checkbox" name="a11y_enabled" value="1"<?= !empty($f['a11y_enabled']) ? ' checked' : '' ?> data-testid="settings-a11y"> <?= e(t('settings.a11y.show')) ?></label>
+    </section>
+  </div>
+
+  <div class="settings__panel" role="tabpanel" id="panel-seo" aria-labelledby="tab-seo" data-panel="seo">
+    <section class="card settings__sec">
+      <h2><?= e(t('settings.sec.seo')) ?></h2>
+      <p class="field__hint"><?= e(t('settings.seo.hint')) ?></p>
+      <?php
+      $text('seo_title', t('settings.seo_title'), ['max' => 120, 'hint' => t('settings.seo_title.hint')]);
+      $text('seo_title_kk', t('settings.seo_title_kk'), ['max' => 120]);
+      foreach (['seo_description' => 'settings.seo_description', 'seo_description_kk' => 'settings.seo_description_kk'] as $k => $lk): ?>
+      <div class="field" data-field="<?= e($k) ?>">
+        <label for="s-<?= e($k) ?>"><?= e(t($lk)) ?></label>
+        <textarea class="input input--area" id="s-<?= e($k) ?>" name="<?= e($k) ?>" rows="3" maxlength="300" data-testid="settings-<?= e(str_replace('_', '-', $k)) ?>"><?= e($val($k)) ?></textarea>
+        <?= $err($k) ?>
+      </div>
+      <?php endforeach; ?>
+    </section>
+    <section class="card settings__sec">
+      <h2><?= e(t('settings.sec.footer')) ?></h2>
+      <?php
+      foreach (['footer_text' => 'settings.footer_text', 'footer_text_kk' => 'settings.footer_text_kk'] as $k => $lk): ?>
+      <div class="field" data-field="<?= e($k) ?>">
+        <label for="s-<?= e($k) ?>"><?= e(t($lk)) ?></label>
+        <textarea class="input input--area" id="s-<?= e($k) ?>" name="<?= e($k) ?>" rows="2" maxlength="300" data-testid="settings-<?= e(str_replace('_', '-', $k)) ?>"><?= e($val($k)) ?></textarea>
+        <?= $err($k) ?>
+      </div>
+      <?php endforeach; ?>
+      <p class="field__hint"><?= e(t('settings.footer.hint')) ?></p>
     </section>
   </div>
 

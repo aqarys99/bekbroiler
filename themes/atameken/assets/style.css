@@ -61,7 +61,7 @@ body.at.at-lock { overflow: hidden; }
 .at a.at-btn--navy:hover { color: #fff; background: #151a38; }
 .at a.at-btn--yellow, .at-btn--yellow { background: var(--yellow); color: var(--navy); }
 .at a.at-btn--yellow:hover { color: var(--navy); background: #FFD25C; }
-.at a.at-btn--teal, .at-btn--teal { background: var(--soft-b); color: #0B6660; }
+.at a.at-btn--teal, .at-btn--teal { background: var(--soft-b); color: var(--teal-dark, #0B6660); }
 .at a.at-btn--soft, .at-btn--soft { background: #F1EFEA; color: var(--navy); }
 .at a.at-btn--white, .at-btn--white { background: #fff; color: var(--navy); box-shadow: 0 4px 12px rgba(34, 40, 74, .14); }
 .at a.at-btn--white:hover { color: var(--accent); }
@@ -230,7 +230,7 @@ body.at.at-lock { overflow: hidden; }
 .at-gcard__t { font-size: 14px !important; }
 .at-tag { display: inline-block; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 999px; line-height: 1.4; }
 .at-tag--yellow { background: var(--soft-c); color: #6B4C00; }
-.at-tag--teal { background: var(--soft-b); color: #0B6660; }
+.at-tag--teal { background: var(--soft-b); color: var(--teal-dark, #0B6660); }
 .at-tag--soft { background: var(--soft-a); color: #8A2F0D; margin-top: 4px; }
 
 /* аттестация (тёмный блок) */
@@ -633,3 +633,7 @@ a.at-tag { text-decoration: none; }
 .at-prose table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 16px; display: block; overflow-x: auto; }
 .at-prose th, .at-prose td { border: 1px solid #E3E6F0; padding: 10px 12px; text-align: left; vertical-align: top; }
 .at-prose th { background: #F3F5FB; font-weight: 800; }
+
+/* Версия для слабовидящих: заголовок слайда остаётся белым на тёмной подложке (общее правило h1 {#000} делало его нечитаемым) */
+html.a11y .at h1.at-slide__title, html.a11y .at .at-slide__title, html.a11y .at .at-slide__sub { color: #fff; }
+html.a11y .at-slide .at-btn { background: #000; color: #fff; border: 2px solid #fff; }

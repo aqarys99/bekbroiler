@@ -184,22 +184,149 @@ final class Theme
         return $out;
     }
 
-    /** Переменные CSS из настроек (основной цвет). Цвет проверен регулярным выражением. */
-    public static function cssVars(): string
+    /** Шрифты, которые можно выбрать в настройках (файлы лежат на сервере). */
+    public const FONTS = [
+        'nunito' => '"Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+        'montserrat' => '"Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+    ];
+
+    /** Возможности настройки темы из theme.json ("options"): secondary, fonts. @return array<string,mixed> */
+    public static function options(?string $name = null): array
+    {
+        $o = self::meta($name ?? self::name())['options'] ?? [];
+        return is_array($o) ? $o : [];
+    }
+
+    /** @return string[] шрифты, поддерживаемые активной темой (пусто — тема шрифт не меняет) */
+    public static function fonts(?string $name = null): array
+    {
+        $f = self::options($name)['fonts'] ?? [];
+        return is_array($f) ? array_values(array_intersect(array_keys(self::FONTS), array_map('strval', $f))) : [];
+    }
+
+    /** Выбранный шрифт темы ('' — тема без выбора шрифта). */
+    public static function font(): string
+    {
+        $list = self::fonts();
+        if (!$list) {
+            return '';
+        }
+        $v = (string)setting('theme_font', '');
+        $def = (string)(self::options()['font_default'] ?? $list[0]);
+        return in_array($v, $list, true) ? $v : (in_array($def, $list, true) ? $def : $list[0]);
+    }
+
+    /** Подключаемый CSS шрифта (общий для сайта и админки) или ''. */
+    public static function fontCssUrl(): string
+    {
+        return self::font() === 'montserrat' ? asset('fonts/montserrat.css') : '';
+    }
+
+    /** Относительная яркость #RRGGBB (WCAG). */
+    public static function luminance(string $hex): float
+    {
+        $lin = static function (int $c): float {
+            $c /= 255;
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * $lin((int)hexdec(substr($hex, 1, 2))) + 0.7152 * $lin((int)hexdec(substr($hex, 3, 2))) + 0.0722 * $lin((int)hexdec(substr($hex, 5, 2)));
+    }
+
+    /** Контраст двух цветов #RRGGBB (1..21). */
+    public static function contrast(string $a, string $b): float
+    {
+        [$x, $y] = [self::luminance($a), self::luminance($b)];
+        return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
+    }
+
+    /** Смешивание цвета с белым: $k — доля цвета (0..1). */
+    private static function tint(string $hex, float $k): string
+    {
+        $o = '#';
+        foreach ([1, 3, 5] as $i) {
+            $o .= str_pad(dechex((int)round(hexdec(substr($hex, $i, 2)) * $k + 255 * (1 - $k))), 2, '0', STR_PAD_LEFT);
+        }
+        return strtoupper($o);
+    }
+
+    private static function shade(string $hex, float $k): string
+    {
+        $o = '#';
+        foreach ([1, 3, 5] as $i) {
+            $o .= str_pad(dechex((int)round(hexdec(substr($hex, $i, 2)) * $k)), 2, '0', STR_PAD_LEFT);
+        }
+        return strtoupper($o);
+    }
+
+    /** Основной цвет сайта: настройка, иначе цвет темы; '' если нет. */
+    public static function primaryColor(): string
     {
         $color = (string)setting('color', '');
         if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
             $color = (string)(self::meta(self::name())['colors']['primary'] ?? '');
         }
-        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+        return preg_match('/^#[0-9A-Fa-f]{6}$/', $color) ? strtoupper($color) : '';
+    }
+
+    /** Дополнительный цвет (если тема его поддерживает): настройка, иначе цвет темы; '' если нет. */
+    public static function secondaryColor(): string
+    {
+        $opt = self::options()['secondary'] ?? null;
+        if (!is_array($opt)) {
             return '';
         }
-        [$r, $g, $b] = [hexdec(substr($color, 1, 2)), hexdec(substr($color, 3, 2)), hexdec(substr($color, 5, 2))];
-        $lin = static fn(int $c): float => ($c / 255) <= 0.03928 ? ($c / 255) / 12.92 : ((($c / 255) + 0.055) / 1.055) ** 2.4;
-        $lum = 0.2126 * $lin($r) + 0.7152 * $lin($g) + 0.0722 * $lin($b);
-        // текст кнопки: тот из двух цветов, у которого выше контраст с основным (белый или тёмно-синий #1c1f2e)
-        $on = (1.05 / ($lum + 0.05)) >= (($lum + 0.05) / 0.064) ? '#ffffff' : '#1c1f2e';
-        return ':root{--primary:' . $color . ';--on-primary:' . $on . '}';
+        $c = (string)setting('color2', '');
+        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $c)) {
+            $c = (string)($opt['default'] ?? '');
+        }
+        return preg_match('/^#[0-9A-Fa-f]{6}$/', $c) ? strtoupper($c) : '';
+    }
+
+    /**
+     * Переменные CSS из настроек: основной и дополнительный цвет, шрифт. Все значения проверены
+     * (#RRGGBB, шрифт из белого списка), поэтому безопасны для вставки в <style>.
+     */
+    public static function cssVars(): string
+    {
+        $color = self::primaryColor();
+        $vars = [];
+        if ($color !== '') {
+            $lum = self::luminance($color);
+            // текст кнопки: тот из двух цветов, у которого выше контраст с основным (белый или тёмно-синий #1c1f2e)
+            $on = (1.05 / ($lum + 0.05)) >= (($lum + 0.05) / 0.064) ? '#ffffff' : '#1c1f2e';
+            $vars = ['--primary' => $color, '--on-primary' => $on];
+            $extra = self::options()['primary_vars'] ?? [];
+            if (is_array($extra) && $extra) {
+                $vars['--primary-dark'] = self::shade($color, 0.84);
+                $vars['--soft-a'] = self::tint($color, 0.15);
+                foreach ($extra as $v) {
+                    if (is_string($v) && preg_match('/^--[a-z0-9-]{1,30}$/', $v)) {
+                        $vars[$v] = $color;
+                    }
+                }
+            }
+        }
+        $second = self::secondaryColor();
+        if ($second !== '') {
+            foreach ((array)(self::options()['secondary']['vars'] ?? []) as $v) {
+                if (is_string($v) && preg_match('/^--[a-z0-9-]{1,30}$/', $v)) {
+                    $vars[$v] = $second;
+                }
+            }
+            $vars['--teal-dark'] = self::shade($second, 0.75);
+            $vars['--soft-b'] = self::tint($second, 0.15);
+        }
+        if (($font = self::font()) !== '') {
+            $vars['--font'] = self::FONTS[$font];
+        }
+        if (!$vars) {
+            return '';
+        }
+        $css = ':root{';
+        foreach ($vars as $k => $v) {
+            $css .= $k . ':' . $v . ';';
+        }
+        return $css . '}';
     }
 
     /** Список установленных тем (для проверки и тестов). @return string[] */

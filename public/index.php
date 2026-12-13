@@ -40,7 +40,17 @@ if (!is_file(\App\Core\Config::dbPath())) {
     throw new RuntimeException('Файл базы данных не найден, хотя установка отмечена как выполненная');
 }
 
-(new Migrator())->migrate();
+// Обновление кода: новые миграции применяются сами при первом запросе. Перед этим — копия базы (storage/backups),
+// чтобы при сбое можно было вернуться. Данные, config/config.php и uploads миграции не затрагивают.
+$migrator = new Migrator();
+if ($migrator->pending() !== []) {
+    try {
+        \App\Core\Backup::createDbBackup();
+    } catch (\Throwable $e) {
+        \App\Core\Logger::warning('Копия базы перед миграциями не создана', ['error' => $e->getMessage()]);
+    }
+    $migrator->migrate();
+}
 
 \App\Core\SecurityHeaders::send();
 

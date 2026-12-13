@@ -17,6 +17,9 @@ final class Page
     public const RESERVED = ['kk', 'admin', 'theme', 'themes', 'uploads', 'assets', 'storage', 'install', 'novosti', 'pedagogi', 'gruppy',
         'fotogalereya', 'attestatsiya', 'video', 'dokumenty', 'dostizheniya', 'otzyvy', 'kontakty', 'sitemap', 'robots', 'public', 'app', 'vendor'];
 
+    /** Поля «Для поисковиков» (РУС/ҚАЗ) и их предельная длина. */
+    public const SEO_FIELDS = ['seo_title' => 120, 'seo_title_kk' => 120, 'seo_description' => 300, 'seo_description_kk' => 300];
+
     public static function find(int $id): ?array
     {
         return Database::fetch('SELECT * FROM pages WHERE id = ?', [$id]);
@@ -97,6 +100,8 @@ final class Page
                 'kind' => ($data['kind'] ?? 'regular') === 'attestation' ? 'attestation' : 'regular',
                 'description' => (string)($data['description'] ?? ''), 'description_kk' => (string)($data['description_kk'] ?? ''),
                 'album_id' => $data['album_id'] ?? null,
+                'seo_title' => (string)($data['seo_title'] ?? ''), 'seo_title_kk' => (string)($data['seo_title_kk'] ?? ''),
+                'seo_description' => (string)($data['seo_description'] ?? ''), 'seo_description_kk' => (string)($data['seo_description_kk'] ?? ''),
             ]);
             if (!empty($data['photos'])) {
                 self::setPhotos($id, $data['photos']);
@@ -197,6 +202,12 @@ final class Page
                 $err[$k] = t('pages.error.body_long');
             }
         }
+        foreach (self::SEO_FIELDS as $k => $max) {
+            $d[$k] = trim((string)preg_replace('/[\x00-\x1f\x7f]/u', ' ', $str($k)));
+            if (mb_strlen($d[$k]) > $max) {
+                $err[$k] = t('seo.error.max', ['max' => $max]);
+            }
+        }
         $d['is_published'] = !empty($in['is_published']) ? 1 : 0;
         $albumId = is_string($in['album_id'] ?? null) && preg_match('/^\d{1,9}$/', $in['album_id']) ? (int)$in['album_id'] : 0;
         $d['album_id'] = $albumId > 0 && Database::fetchValue('SELECT 1 FROM albums WHERE id = ?', [$albumId]) !== null ? $albumId : null;
@@ -248,8 +259,10 @@ final class Page
     {
         Database::immediate(static function () use ($id, $data, $schedule): void {
             Database::query(
-                "UPDATE pages SET slug = ?, title = ?, title_kk = ?, body = ?, body_kk = ?, is_published = ?, album_id = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
-                [$data['slug'], $data['title'], $data['title_kk'], $data['body'], $data['body_kk'], $data['is_published'], $data['album_id'] ?? null, $id]
+                "UPDATE pages SET slug = ?, title = ?, title_kk = ?, body = ?, body_kk = ?, is_published = ?, album_id = ?,
+                 seo_title = ?, seo_title_kk = ?, seo_description = ?, seo_description_kk = ?, updated_at = strftime('%Y-%m-%d %H:%M:%S','now') WHERE id = ?",
+                [$data['slug'], $data['title'], $data['title_kk'], $data['body'], $data['body_kk'], $data['is_published'], $data['album_id'] ?? null,
+                    (string)($data['seo_title'] ?? ''), (string)($data['seo_title_kk'] ?? ''), (string)($data['seo_description'] ?? ''), (string)($data['seo_description_kk'] ?? ''), $id]
             );
             self::setPhotos($id, $data['photos'] ?? []);
             if ($schedule !== null) {

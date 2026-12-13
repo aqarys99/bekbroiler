@@ -18,7 +18,7 @@ use App\Models\NewsRubric;
 
 final class NewsController extends BaseController
 {
-    private const TEXT_FIELDS = ['title_ru', 'excerpt_ru', 'title_kk', 'excerpt_kk'];
+    private const TEXT_FIELDS = ['title_ru', 'excerpt_ru', 'title_kk', 'excerpt_kk', 'seo_title', 'seo_title_kk', 'seo_description', 'seo_description_kk'];
 
     // ------------------------------------------------------------------ список
 
@@ -300,6 +300,7 @@ final class NewsController extends BaseController
                 'id' => null, 'version' => null, 'form_key' => News::newFormKey(),
                 'title_ru' => '', 'excerpt_ru' => '', 'body_ru' => '',
                 'title_kk' => '', 'excerpt_kk' => '', 'body_kk' => '',
+                'seo_title' => '', 'seo_title_kk' => '', 'seo_description' => '', 'seo_description_kk' => '',
                 'cover_media_id' => null, 'photos' => [], 'rubric_id' => '', 'video_url' => '', 'albums' => [],
                 'publish_mode' => 'now', 'publish_date' => '', 'publish_time' => '09:00',
                 'slug' => '', 'slug_auto' => '1', 'tab' => 'ru',
@@ -314,6 +315,8 @@ final class NewsController extends BaseController
             'body_ru' => News::bodyForEditor((string)$news['body']),
             'title_kk' => (string)$news['kk_title'], 'excerpt_kk' => (string)$news['kk_excerpt'],
             'body_kk' => News::bodyForEditor((string)$news['kk_body']),
+            'seo_title' => (string)($news['seo_title'] ?? ''), 'seo_title_kk' => (string)($news['seo_title_kk'] ?? ''),
+            'seo_description' => (string)($news['seo_description'] ?? ''), 'seo_description_kk' => (string)($news['seo_description_kk'] ?? ''),
             'cover_media_id' => $news['cover_media_id'] !== null ? (int)$news['cover_media_id'] : null,
             'photos' => array_map(static fn(array $m): int => (int)$m['id'], (array)$news['photos']),
             'rubric_id' => $news['rubric_id'] !== null ? (string)(int)$news['rubric_id'] : '', 'video_url' => (string)$news['video_url'],

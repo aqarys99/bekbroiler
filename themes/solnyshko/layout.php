@@ -21,7 +21,7 @@ $navAttr = static fn(array $it): string => ($it['blank'] ? ' target="_blank" rel
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<?= \App\Site\Favicon::html() ?>
 <title><?= e($meta['title']) ?></title>
 <?php if ($meta['description'] !== ''): ?><meta name="description" content="<?= e($meta['description']) ?>">
 <?php endif; ?>
@@ -115,6 +115,7 @@ $navAttr = static fn(array $it): string => ($it['blank'] ? ' target="_blank" rel
   <div class="container foot">
     <div>
       <b><?= e($site['name']) ?></b>
+      <?php if (!empty($site['footer_text'])): ?><p data-testid="site-footer-text"><?= e($site['footer_text']) ?></p><?php endif; ?>
       <?php if ($site['contacts']['address'] !== ''): ?><p><?= e($site['contacts']['address']) ?></p><?php endif; ?>
       <?php foreach ((array)$site['contacts']['phones'] as $ph): ?><p><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string)$ph)) ?>"><?= e($ph) ?></a></p><?php endforeach; ?>
       <?php if ($site['contacts']['email'] !== ''): ?><p><a href="mailto:<?= e($site['contacts']['email']) ?>"><?= e($site['contacts']['email']) ?></a></p><?php endif; ?>

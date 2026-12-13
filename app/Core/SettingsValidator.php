@@ -69,7 +69,16 @@ final class SettingsValidator
             $err['color'] = t('settings.error.color');
         }
         $v['color'] = strtoupper($color);
-        foreach (['logo_media_id', 'hero_media_id'] as $k) {
+        // дополнительный цвет (необязательно; пусто — цвет темы по умолчанию)
+        $v['color2'] = strtoupper($str('color2_custom') !== '' ? $str('color2_custom') : $str('color2'));
+        if ($v['color2'] !== '' && !preg_match('/^#[0-9A-F]{6}$/', $v['color2'])) {
+            $err['color2'] = t('settings.error.color');
+        }
+        $v['theme_font'] = $str('theme_font');
+        if ($v['theme_font'] !== '' && !isset(\App\Site\Theme::FONTS[$v['theme_font']])) {
+            $err['theme_font'] = t('settings.error.font');
+        }
+        foreach (['logo_media_id', 'hero_media_id', 'favicon_media_id'] as $k) {
             $id = Media::parseIds($in[$k] ?? null)[0] ?? null;
             $m = $id !== null ? Media::find($id) : null;
             if ($id !== null && ($m === null || $m['type'] !== 'image')) {
@@ -86,6 +95,19 @@ final class SettingsValidator
             $err['default_lang'] = t('settings.error.lang_kk_off');
         }
         $v['a11y_enabled'] = !empty($in['a11y_enabled']);
+
+        // поисковики и подвал
+        foreach (['seo_title' => 120, 'seo_title_kk' => 120, 'seo_description' => 300, 'seo_description_kk' => 300, 'footer_text' => 300, 'footer_text_kk' => 300] as $k => $max) {
+            $v[$k] = $str($k);
+            if ($len($v[$k]) > $max) {
+                $err[$k] = t('settings.error.max', ['max' => $max]);
+            }
+        }
+        // разделы сайта: ставятся галочки «показывать»; снятые попадают в sections_off (меняет только superadmin — решает контроллер)
+        if (!empty($in['sections_form'])) {
+            $on = is_array($in['sections_on'] ?? null) ? array_map('strval', array_filter($in['sections_on'], 'is_scalar')) : [];
+            $v['sections_off'] = array_values(array_diff(\App\Site\Sections::TOGGLEABLE, $on));
+        }
 
         // контакты
         $phones = [];

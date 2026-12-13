@@ -10,12 +10,28 @@ use App\Models\Page;
 /** Что есть на сайте сейчас: меню и карта сайта показывают только непустые разделы. */
 final class Sections
 {
+    /** Разделы, которые superadmin может выключить целиком (ключ = ключ флага и пункта меню админки). */
+    public const TOGGLEABLE = ['staff', 'groups', 'news', 'gallery', 'videos', 'documents', 'achievements', 'reviews'];
+
+    /** @return string[] выключенные разделы (настройка sections_off) */
+    public static function off(): array
+    {
+        $v = setting('sections_off', []);
+        return is_array($v) ? array_values(array_intersect(self::TOGGLEABLE, array_map('strval', array_filter($v, 'is_scalar')))) : [];
+    }
+
+    public static function isOn(string $key): bool
+    {
+        return !in_array($key, self::off(), true);
+    }
+
     /** @return array<string,bool> */
     public static function flags(): array
     {
         $now = Clock::nowUtc()->format(Clock::FORMAT);
+        $off = self::off();
         $n = static fn(string $sql, array $p = []): bool => (int)Database::fetchValue($sql, $p) > 0;
-        return [
+        $flags = [
             'staff'        => $n('SELECT COUNT(*) FROM staff WHERE is_published = 1'),
             'groups'       => $n('SELECT COUNT(*) FROM groups WHERE is_published = 1'),
             'news'         => $n("SELECT COUNT(*) FROM news WHERE status = 'published' AND published_at <= ?", [$now]),
@@ -25,6 +41,10 @@ final class Sections
             'achievements' => $n('SELECT COUNT(*) FROM achievements WHERE is_published = 1'),
             'reviews'      => $n('SELECT COUNT(*) FROM reviews WHERE is_published = 1'),
         ];
+        foreach ($off as $k) {
+            $flags[$k] = false; // раздел выключен: нет ни в меню, ни в карте сайта
+        }
+        return $flags;
     }
 
     /** @return array<string,array> slug => строка страницы */

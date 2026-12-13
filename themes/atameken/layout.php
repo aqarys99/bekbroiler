@@ -70,7 +70,7 @@ $langSwitch = static function (string $cls) use ($site, $lang): void {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<?= \App\Site\Favicon::html() ?>
 <title><?= e($meta['title']) ?></title>
 <?php if ($meta['description'] !== ''): ?><meta name="description" content="<?= e($meta['description']) ?>">
 <?php endif; ?>
@@ -92,8 +92,14 @@ $langSwitch = static function (string $cls) use ($site, $lang): void {
 <?php endif; ?>
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#22284A">
+<?php if (Theme::font() === 'nunito'): ?><?php foreach (['400', '800'] as $w): ?><link rel="preload" as="font" type="font/woff2" href="<?= e(Theme::assetUrl('fonts/nunito-cyrillic-' . $w . '-normal.woff2')) ?>" crossorigin>
+<?php endforeach; ?><?php endif; ?>
 <?php foreach (Theme::cssUrls() as $css): ?><link rel="stylesheet" href="<?= e($css) ?>">
 <?php endforeach; ?>
+<?php if (($fontCss = Theme::fontCssUrl()) !== ''): ?><link rel="stylesheet" href="<?= e($fontCss) ?>">
+<?php endif; ?>
+<?php if (($vars = Theme::cssVars()) !== ''): ?><style><?= $vars /* только проверенные #RRGGBB и шрифт из белого списка */ ?></style>
+<?php endif; ?>
 </head>
 <body class="at">
 <a class="at-skip" href="#main"><?= e(tt('skip')) ?></a>
@@ -156,6 +162,7 @@ $langSwitch = static function (string $cls) use ($site, $lang): void {
       <div class="at-footer__about">
         <span class="at-logo at-logo--light"><?= $logo('is-small') ?><span class="at-logo__t"><b><?= e($site['name']) ?></b></span></span>
         <?php if ($fullName !== ''): ?><p><?= e($fullName) ?></p><?php endif; ?>
+        <?php if (!empty($site['footer_text'])): ?><p class="at-footer__text" data-testid="site-footer-text"><?= e($site['footer_text']) ?></p><?php endif; ?>
         <?php if ($socials): ?>
         <div class="at-soc" aria-label="<?= e(tt('footer.social')) ?>" data-testid="site-footer-socials">
           <?php foreach ($socials as [$k, $u]): ?><a href="<?= e($u) ?>" target="_blank" rel="noopener" aria-label="<?= e(tt('social.' . $k)) ?>" data-testid="footer-social-<?= e($k) ?>"><?= atm_icon($k === 'twogis' ? 'globe' : $k, 20) ?></a><?php endforeach; ?>

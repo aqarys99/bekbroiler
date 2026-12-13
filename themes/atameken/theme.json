@@ -3,5 +3,11 @@
   "version": "1.0",
   "extends": "solnyshko",
   "description": "Яркая тема по макету «Атамекен»: шрифт Nunito, тёмно-синий, оранжевый и бирюзовый, крупные скругления.",
-  "colors": { "primary": "#C9441A" }
+  "colors": { "primary": "#C9441A" },
+  "options": {
+    "primary_vars": ["--accent"],
+    "secondary": { "default": "#0E8079", "vars": ["--teal"] },
+    "fonts": ["nunito", "montserrat"],
+    "font_default": "nunito"
+  }
 }

@@ -14,6 +14,23 @@ DirectoryIndex index.php
     AddType application/octet-stream .bcmap .pfb
 </IfModule>
 
+# Сжатие текста (HTML, CSS, JS, SVG, XML) — страницы и ресурсы темы весят в 3-4 раза меньше
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+# Кэш статических файлов в браузере (картинки и шрифты, имена файлов уникальны; CSS/JS темы отдаёт приложение с max-age=1 год)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

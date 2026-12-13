@@ -11,6 +11,7 @@ use App\Models\Group;
 use App\Models\Page;
 use App\Models\Staff;
 use App\Site\Ctx;
+use App\Site\Sections;
 use App\Site\Theme;
 
 require_once Theme::find('_helpers');
@@ -22,11 +23,11 @@ $founded = (int)setting('founded_year', 0);
 $director = Ctx::pick(['a' => (string)setting('director', ''), 'a_kk' => (string)setting('director_kk', '')], 'a', null, false);
 
 // данные, которых нет в $data контроллера
-$allGroups = Group::published();
-$allStaff = Staff::published();
-$albums = array_slice(Album::published(), 0, 4);
+$allGroups = Sections::isOn('groups') ? Group::published() : [];
+$allStaff = Sections::isOn('staff') ? Staff::published() : [];
+$albums = Sections::isOn('gallery') ? array_slice(Album::published(), 0, 4) : [];
 $attPages = Page::publishedAttestation();
-$achievements = array_slice(Achievement::published(), 0, 3);
+$achievements = !empty($flags['achievements']) ? array_slice(Achievement::published(), 0, 3) : []; // раздел выключен в настройках — плашек нет
 $attLink = $attPages ? surl('/attestatsiya') : '';
 $aboutLink = isset($site['pages']['o-nas']) ? surl('/o-nas') : '';
 

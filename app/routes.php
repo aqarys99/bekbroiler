@@ -89,6 +89,7 @@ return static function (Router $r): void {
 
     $r->get($a . '/media', Guard::wrap([MediaController::class, 'index'], 'media'));
     $r->post($a . '/media/upload', Guard::wrap([MediaController::class, 'upload'], 'media'));
+    $r->post($a . '/media/delete-unused', Guard::wrap([MediaController::class, 'deleteUnused'], 'media'));
     $r->get($a . '/media/picker', Guard::wrap([MediaController::class, 'picker'], 'media'));
     $r->get($a . '/media/{id:\d+}', Guard::wrap([MediaController::class, 'show'], 'media'));
     $r->post($a . '/media/{id:\d+}', Guard::wrap([MediaController::class, 'update'], 'media'));

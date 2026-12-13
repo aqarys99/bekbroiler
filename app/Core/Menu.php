@@ -14,9 +14,13 @@ final class Menu
         $definition ??= (array)require ROOT . '/app/admin_menu.php';
         $rel = self::relativePath($path);
         $out = [];
+        $off = \App\Site\Sections::off();
         foreach ($definition as $group) {
             $items = [];
             foreach ($group['items'] as $item) {
+                if (in_array((string)$item['key'], $off, true)) {
+                    continue; // раздел выключен в «Разделах сайта»
+                }
                 if (!Permissions::can($user, (string)($item['section'] ?? '*'), 'view')) {
                     continue;
                 }

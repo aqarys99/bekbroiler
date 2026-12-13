@@ -16,7 +16,7 @@ final class SettingsUsageProvider implements UsageProvider
     public function find(array $mediaIds): array
     {
         $out = [];
-        foreach (['logo_media_id' => 'settings.usage.logo', 'hero_media_id' => 'settings.usage.hero'] as $key => $label) {
+        foreach (['logo_media_id' => 'settings.usage.logo', 'hero_media_id' => 'settings.usage.hero', 'favicon_media_id' => 'settings.usage.favicon'] as $key => $label) {
             $id = (int)Settings::get($key, 0);
             if ($id > 0 && in_array($id, array_map('intval', $mediaIds), true)) {
                 $out[$id][] = ['label' => t($label), 'url' => admin_url('/settings')];

@@ -21,7 +21,8 @@ final class MediaController extends BaseController
         $q = Media::cleanQuery($_GET['q'] ?? '');
         $type = Media::normalizeType($_GET['type'] ?? 'all');
         $page = self::intParam($_GET['page'] ?? 1);
-        $list = Media::list($q, $type, $page);
+        $unused = ($_GET['unused'] ?? '') === '1';
+        $list = $unused ? Media::listUnused($q, $type, $page) : Media::list($q, $type, $page);
         $ids = array_map(static fn(array $r): int => (int)$r['id'], $list['items']);
         $disk = DiskUsage::summary();
         $max = Media::maxUploadBytes();
@@ -38,7 +39,9 @@ final class MediaController extends BaseController
             'page'       => $list['page'],
             'pages'      => $list['pages'],
             'total'      => $list['total'],
-            'hasFilter'  => $q !== '' || $type !== 'all',
+            'hasFilter'  => $q !== '' || $type !== 'all' || $unused,
+            'unused'     => $unused,
+            'unusedFailed' => (bool)($list['failed'] ?? false),
             'disk'       => $disk,
             'diskLine'   => DiskUsage::line($disk),
             'maxBytes'   => $max,
@@ -125,6 +128,29 @@ final class MediaController extends BaseController
         }
         Flash::set('success', 'media.deleted');
         redirect(self::backUrl());
+    }
+
+    /** Массовое удаление выбранных неиспользуемых файлов; используемые пропускаются. */
+    public function deleteUnused(array $params = []): string
+    {
+        $user = $this->currentUser();
+        $raw = $_POST['ids'] ?? [];
+        $ids = [];
+        foreach (is_array($raw) ? $raw : [] as $v) {
+            if (is_string($v) && preg_match('/^\d{1,9}$/', $v)) {
+                $ids[] = (int)$v;
+            }
+        }
+        $back = admin_url('/media') . '?unused=1';
+        if (!$ids) {
+            Flash::set('error', 'media.unused.none');
+            redirect($back);
+        }
+        $res = Media::deleteUnused($ids, static fn(array $r) => Audit::log((int)$user['id'], 'media.delete', 'media', (int)$r['id']));
+        Audit::log((int)$user['id'], 'media.delete_unused', 'media');
+        \App\Core\SiteCache::flush();
+        Flash::set($res['skipped'] > 0 ? 'error' : 'success', 'media.unused.done', ['deleted' => $res['deleted'], 'skipped' => $res['skipped']]);
+        redirect($back);
     }
 
     /** JSON для модального окна выбора: только фото. */

@@ -33,6 +33,13 @@ final class SiteController
     public const DOCXPREVIEW_VERSION = '0.4.1';
     public const JSZIP_VERSION = '3.10.1';
 
+    /** Действие страницы => раздел, который можно выключить (Sections::TOGGLEABLE). Просмотр и скачивание документа не выключаются. */
+    private const SECTION_OF = [
+        'staff' => 'staff', 'staffView' => 'staff', 'groups' => 'groups', 'groupView' => 'groups',
+        'newsList' => 'news', 'newsItem' => 'news', 'gallery' => 'gallery', 'album' => 'gallery',
+        'videos' => 'videos', 'documents' => 'documents', 'achievements' => 'achievements', 'reviews' => 'reviews',
+    ];
+
     public function __construct(private readonly string $lang)
     {
     }
@@ -45,6 +52,9 @@ final class SiteController
         if ($this->lang === 'kk' && !Ctx::kkEnabled()) {
             // казахская версия выключена в настройках (I-11) — на русскую страницу
             redirect(Ctx::url($path, [], 'ru'), 302);
+        }
+        if (($section = self::SECTION_OF[$action] ?? null) !== null && !Sections::isOn($section)) {
+            throw new HttpException(404); // раздел выключен в настройках
         }
         $pageNo = $action === 'newsList' ? max(1, min(100000, (int)($_GET['page'] ?? 1))) : 1;
         $key = implode('|', [Ctx::origin(), $this->lang, $path, $pageNo, Ctx::$a11y ? 'a11y' : '-', Theme::name(), $this->filterKey($action)]);
@@ -109,9 +119,9 @@ final class SiteController
     protected function home(array $p): string
     {
         $home = \App\Models\HomePage::forSite();
-        $news = News::published(1, $home['news_count'])['items'];
-        $staff = Staff::published();
-        $groups = Group::published();
+        $news = Sections::isOn('news') ? News::published(1, $home['news_count'])['items'] : [];
+        $staff = Sections::isOn('staff') ? Staff::published() : [];
+        $groups = Sections::isOn('groups') ? Group::published() : [];
         $hero = ($id = (int)setting('hero_media_id', 0)) > 0 ? Media::find($id) : null;
         $founded = (int)setting('founded_year', 0);
         $children = 0;
@@ -159,6 +169,7 @@ final class SiteController
         return $this->page('page', ['row' => $row, 'heading' => $title, 'body' => $body, 'docs' => $docs, 'gallery' => $gallery], [
             'key' => $slug, 'path' => '/' . $slug, 'title' => $title,
             'description' => $this->excerpt($body) ?: tt('home.description', ['name' => $this->siteName()]),
+            'seo_title' => $this->seoOf($row, 'seo_title'), 'seo_description' => $this->seoOf($row, 'seo_description'),
         ]);
     }
 
@@ -286,6 +297,7 @@ final class SiteController
         ], [
             'key' => 'novosti', 'path' => '/novosti/' . $row['slug'], 'title' => $title, 'og_type' => 'article',
             'description' => $excerpt !== '' ? $this->cut($excerpt) : $this->excerpt($body),
+            'seo_title' => $this->seoOf($row, 'seo_title'), 'seo_description' => $this->seoOf($row, 'seo_description'),
             'og_image' => $cover !== null ? media_url($cover, 'large', 'jpg') : '',
         ]);
     }
@@ -532,10 +544,19 @@ final class SiteController
                 'kk' => Ctx::url($path, $query, 'kk'),
             ],
             'year' => Clock::nowUtc()->format('Y'),
+            'footer_text' => $this->seoOf(['footer_text' => (string)setting('footer_text', ''), 'footer_text_kk' => (string)setting('footer_text_kk', '')], 'footer_text'),
         ];
+        // SEO: поле страницы (на языке сайта) -> обычный заголовок/описание -> общие настройки сайта
+        $siteTitle = $this->seoOf(['seo_title' => (string)setting('seo_title', ''), 'seo_title_kk' => (string)setting('seo_title_kk', '')], 'seo_title');
+        $siteDesc = $this->seoOf(['seo_description' => (string)setting('seo_description', ''), 'seo_description_kk' => (string)setting('seo_description_kk', '')], 'seo_description');
+        $fullTitle = ($seoT = (string)($meta['seo_title'] ?? '')) !== '' ? $seoT
+            : ($title === '' ? ($siteTitle !== '' ? $siteTitle : $name) : $title . ' — ' . $name);
+        $description = ($seoD = (string)($meta['seo_description'] ?? '')) !== '' ? $seoD
+            : (($meta['key'] ?? '') === 'home' && $siteDesc !== '' ? $siteDesc
+                : ((string)($meta['description'] ?? '') !== '' ? (string)$meta['description'] : $siteDesc));
         $m = [
-            'title' => $title === '' ? $name : $title . ' — ' . $name,
-            'description' => (string)($meta['description'] ?? ''),
+            'title' => $fullTitle,
+            'description' => $description,
             'canonical' => $origin . Ctx::url($path, $query),
             'alternates' => $alt,
             'og_type' => (string)($meta['og_type'] ?? 'website'),
@@ -548,6 +569,12 @@ final class SiteController
     }
 
     // ---------------------------------------------------------------- вспомогательное
+
+    /** SEO-поле на языке сайта: kk — поле _kk, иначе основное; пустое остаётся пустым (дальше работает запасной вариант). */
+    private function seoOf(array $row, string $field): string
+    {
+        return trim((string)($row[Ctx::isKk() ? $field . '_kk' : $field] ?? ''));
+    }
 
     private function siteName(): string
     {

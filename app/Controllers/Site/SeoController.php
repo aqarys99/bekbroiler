@@ -46,11 +46,21 @@ final class SeoController
             $items[] = ['/attestatsiya', null];
         }
         $items[] = ['/kontakty', null];
+        if ($flags['staff']) {
+            foreach (\App\Models\Staff::published() as $r) {
+                $items[] = ['/pedagogi/' . (int)$r['id'], null];
+            }
+        }
+        if ($flags['groups']) {
+            foreach (\App\Models\Group::published() as $r) {
+                $items[] = ['/gruppy/' . (int)$r['id'], null];
+            }
+        }
         $now = Clock::nowUtc()->format(Clock::FORMAT);
-        foreach (Database::fetchAll("SELECT slug, COALESCE(updated_at, published_at) AS d FROM news WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC LIMIT 5000", [$now]) as $r) {
+        foreach ($flags['news'] ? Database::fetchAll("SELECT slug, COALESCE(updated_at, published_at) AS d FROM news WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC LIMIT 5000", [$now]) : [] as $r) {
             $items[] = ['/novosti/' . $r['slug'], substr((string)$r['d'], 0, 10)];
         }
-        foreach (Database::fetchAll('SELECT slug, updated_at FROM albums WHERE is_published = 1 ORDER BY id DESC LIMIT 5000') as $r) {
+        foreach ($flags['gallery'] ? Database::fetchAll('SELECT slug, updated_at FROM albums WHERE is_published = 1 ORDER BY id DESC LIMIT 5000') : [] as $r) {
             $items[] = ['/fotogalereya/' . $r['slug'], substr((string)$r['updated_at'], 0, 10)];
         }
         $x = static fn(string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');

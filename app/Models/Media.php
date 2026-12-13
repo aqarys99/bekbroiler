@@ -88,6 +88,20 @@ final class Media
     public static function list(string $q = '', string $type = 'all', int $page = 1, ?int $perPage = null): array
     {
         $perPage ??= max(1, (int)config('media.per_page', 48));
+        [$w, $params] = self::where($q, $type);
+        $total = (int)Database::fetchValue("SELECT COUNT(*) FROM media $w", $params);
+        $pages = max(1, (int)ceil($total / $perPage));
+        $page = max(1, min($page, $pages));
+        $items = Database::fetchAll(
+            "SELECT * FROM media $w ORDER BY created_at DESC, id DESC LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
+            $params
+        );
+        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages, 'per_page' => $perPage];
+    }
+
+    /** @return array{0:string,1:array} WHERE и параметры для поиска и типа */
+    private static function where(string $q, string $type): array
+    {
         $q = self::cleanQuery($q);
         $where = [];
         $params = [];
@@ -102,15 +116,69 @@ final class Media
             $params[] = $like;
             $params[] = $like;
         }
-        $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-        $total = (int)Database::fetchValue("SELECT COUNT(*) FROM media $w", $params);
+        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
+    }
+
+    /** Предел числа файлов, которые проверяются на «не используется нигде» за один раз. */
+    public const UNUSED_SCAN_LIMIT = 5000;
+
+    /**
+     * Файлы, которые не используются ни в одном разделе (по всем потребителям). Сбой потребителя — пустой список и failed=true
+     * (лучше ничего не предложить к удалению, чем предложить нужное).
+     * @return array{items:array<int,array>,total:int,page:int,pages:int,per_page:int,failed:bool}
+     */
+    public static function listUnused(string $q = '', string $type = 'all', int $page = 1, ?int $perPage = null): array
+    {
+        $perPage ??= max(1, (int)config('media.per_page', 48));
+        [$w, $params] = self::where($q, $type);
+        $ids = array_map('intval', array_column(Database::fetchAll(
+            'SELECT id FROM media ' . $w . ' ORDER BY created_at DESC, id DESC LIMIT ' . self::UNUSED_SCAN_LIMIT,
+            $params
+        ), 'id'));
+        $unused = [];
+        try {
+            foreach (array_chunk($ids, 300) as $chunk) {
+                $used = self::usagesFor($chunk);
+                foreach ($chunk as $id) {
+                    if (empty($used[$id])) {
+                        $unused[] = $id;
+                    }
+                }
+            }
+        } catch (UsageCheckException) {
+            return ['items' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'per_page' => $perPage, 'failed' => true];
+        }
+        $total = count($unused);
         $pages = max(1, (int)ceil($total / $perPage));
         $page = max(1, min($page, $pages));
-        $items = Database::fetchAll(
-            "SELECT * FROM media $w ORDER BY created_at DESC, id DESC LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
-            $params
-        );
-        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages, 'per_page' => $perPage];
+        $rows = self::findMany(array_slice($unused, ($page - 1) * $perPage, $perPage));
+        $items = [];
+        foreach (array_slice($unused, ($page - 1) * $perPage, $perPage) as $id) {
+            if (isset($rows[$id])) {
+                $items[] = $rows[$id];
+            }
+        }
+        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages, 'per_page' => $perPage, 'failed' => false];
+    }
+
+    /**
+     * Удалить выбранные неиспользуемые файлы. Используемые (и те, что не удалось проверить) пропускаются.
+     * @param int[] $ids
+     * @return array{deleted:int,skipped:int}
+     */
+    public static function deleteUnused(array $ids, ?callable $audit = null): array
+    {
+        $deleted = 0;
+        $skipped = 0;
+        foreach (array_slice(array_values(array_unique(array_map('intval', $ids))), 0, 500) as $id) {
+            try {
+                $row = self::delete($id, $audit);
+                $row === null ? $skipped++ : $deleted++;
+            } catch (MediaInUseException | UsageCheckException) {
+                $skipped++;
+            }
+        }
+        return ['deleted' => $deleted, 'skipped' => $skipped];
     }
 
     /** @param array<string,mixed> $data */

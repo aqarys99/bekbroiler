@@ -1,12 +1,12 @@
 <?php
 /**
  * @var array $items @var array $counts @var string $q @var string $type @var array $types @var int $page @var int $pages
- * @var int $total @var bool $hasFilter @var array $disk @var string $diskLine @var int $maxBytes @var string $maxLabel @var array $upload
+ * @var int $total @var bool $hasFilter @var bool $unused @var bool $unusedFailed @var array $disk @var string $diskLine @var int $maxBytes @var string $maxLabel @var array $upload
  */
 include __DIR__ . '/../partials/media-i18n.php';
 $base = admin_url('/media');
-$qs = static function (array $extra) use ($q, $type): string {
-    $p = $extra + ['q' => $q, 'type' => $type];
+$qs = static function (array $extra) use ($q, $type, $unused): string {
+    $p = $extra + ['q' => $q, 'type' => $type, 'unused' => $unused ? '1' : ''];
     $p = array_filter($p, static fn($v) => $v !== '' && $v !== 'all' && $v !== 1);
     return $p ? '?' . http_build_query($p) : '';
 };
@@ -58,6 +58,7 @@ $backQuery = '?back=' . rawurlencode($base . $backParam);
         <?php endforeach; ?>
       </select>
     </div>
+    <label class="check field--unused"><input type="checkbox" name="unused" value="1"<?= $unused ? ' checked' : '' ?> data-autosubmit data-testid="media-filter-unused"> <?= e(t('media.filter.unused')) ?></label>
     <button type="submit" class="btn btn--md" data-testid="media-search-submit"><?= e(t('media.search.submit')) ?></button>
     <?php if ($hasFilter): ?>
     <a class="btn btn--md btn--ghost" href="<?= e($base) ?>" data-testid="media-search-reset"><?= e(t('media.search.reset')) ?></a>
@@ -68,6 +69,17 @@ $backQuery = '?back=' . rawurlencode($base . $backParam);
 
   <p class="empty" data-testid="media-empty" data-role="empty"<?= $items ? ' hidden' : '' ?>><?= e(t($hasFilter ? 'media.not_found' : 'media.empty')) ?></p>
 
+  <?php if ($unusedFailed): ?><p class="alert alert--danger" role="alert" data-testid="media-unused-failed"><?= e(t('media.usages.failed')) ?></p><?php endif; ?>
+  <?php if ($unused && $items): ?>
+  <form method="post" action="<?= e($base . '/delete-unused') ?>" id="media-unused-form" data-confirm="<?= e(t('media.unused.confirm')) ?>" data-once data-testid="media-unused-form">
+    <?= csrf_field() ?>
+    <div class="media-bulk" data-testid="media-unused-bar">
+      <p class="field__hint"><?= e(t('media.unused.hint', ['n' => $total])) ?></p>
+      <button type="button" class="btn btn--md btn--ghost" data-unused-all data-testid="media-unused-select-all"><?= e(t('media.unused.select_all')) ?></button>
+      <button type="submit" class="btn btn--md btn--danger" data-testid="media-unused-delete"><?= e(t('media.unused.delete')) ?></button>
+    </div>
+  </form>
+  <?php endif; ?>
   <ul class="media-grid" data-testid="media-grid" data-role="grid"<?= $items ? '' : ' hidden' ?>>
     <?php foreach ($items as $row): $id = (int)$row['id']; ?>
     <li>
@@ -77,6 +89,7 @@ $backQuery = '?back=' . rawurlencode($base . $backParam);
         <span class="media-item__meta"><?= $row['width'] !== null ? e((int)$row['width'] . ' × ' . (int)$row['height'] . ' px') : e(format_bytes((int)$row['size'])) ?></span>
         <?php if (($counts[$id] ?? 0) > 0): ?><span class="media-item__used" data-testid="media-item-used"><?= e(t('media.used_badge')) ?></span><?php endif; ?>
       </a>
+      <?php if ($unused): ?><label class="media-pick"><input type="checkbox" name="ids[]" value="<?= $id ?>" form="media-unused-form" data-testid="media-unused-select" aria-label="<?= e(t('media.unused.select', ['name' => (string)$row['original_name']])) ?>"></label><?php endif; ?>
     </li>
     <?php endforeach; ?>
   </ul>
@@ -90,3 +103,4 @@ $backQuery = '?back=' . rawurlencode($base . $backParam);
   <?php endif; ?>
 </section>
 <script src="<?= e(asset('admin/uploader.js')) ?>" defer></script>
+<?php if ($unused): ?><script src="<?= e(asset('admin/media-unused.js')) ?>" defer></script><?php endif; ?>

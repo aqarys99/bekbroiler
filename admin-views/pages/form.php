@@ -56,6 +56,7 @@ $ko = trim((string)($old['body_kk'] ?? '')) === '' ? '' : \App\Models\News::body
     </section>
     <script src="<?= e(asset('admin/sections.js')) ?>" defer></script>
     <?php endif; ?>
+    <?php $seo = ['prefix' => 'pages', 'values' => $old, 'errors' => $errors]; include __DIR__ . '/../partials/seo-fields.php'; ?>
     <label class="check"><input type="checkbox" name="is_published" value="1"<?= !empty($old['is_published']) ? ' checked' : '' ?> data-testid="pages-form-published"> <?= e(t('sections.show_on_site')) ?></label>
     <div class="actions">
       <button type="submit" class="btn btn--md" data-testid="pages-form-submit"><?= e(t('sections.save')) ?></button>
