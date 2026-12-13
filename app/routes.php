@@ -12,6 +12,7 @@ use App\Controllers\Admin\GalleryController;
 use App\Controllers\Admin\GroupsController;
 use App\Controllers\Admin\MediaController;
 use App\Controllers\Admin\MenusController;
+use App\Controllers\Admin\TranslationsController;
 use App\Controllers\Admin\NewsController;
 use App\Controllers\Admin\PagesController;
 use App\Controllers\Admin\ProfileController;
@@ -29,16 +30,17 @@ use App\Controllers\Testing\MediaUsageController;
 use App\Controllers\Testing\SessionController;
 use App\Core\Guard;
 use App\Core\Router;
+use App\Site\Ctx;
 
 return static function (Router $r): void {
     $a = '/' . trim((string)config('admin_path', 'admin'), '/');
 
-    // Публичный сайт: каждая страница на / и на /kk (казахская версия, если включена в настройках)
+    // Публичный сайт: каждая страница на /ru и /kk (казахская версия, если включена в настройках)
     foreach (['ru', 'kk'] as $lang) {
-        $pre = $lang === 'kk' ? '/kk' : '';
+        $pre = '/' . $lang;
         $site = static fn(string $action, array $fixed = []): \Closure
             => static fn(array $p = []) => (new SiteController($lang))->dispatch($action, $fixed + $p);
-        $r->get($lang === 'kk' ? '/kk' : '/', $site('home'));
+        $r->get($pre, $site('home'));
         $r->get($pre . '/pedagogi', $site('staff'));
         $r->get($pre . '/gruppy', $site('groups'));
         $r->get($pre . '/novosti', $site('newsList'));
@@ -52,6 +54,10 @@ return static function (Router $r): void {
         $r->get($pre . '/otzyvy', $site('reviews'));
         $r->get($pre . '/kontakty', $site('contacts'));
     }
+    // Корень: язык по умолчанию (302)
+    $r->get('/', static function (array $p = []): string {
+        redirect(Ctx::url('/', [], Ctx::defaultLang()), 302);
+    });
     $r->get('/sitemap.xml', [SeoController::class, 'sitemap']);
     $r->get('/robots.txt', [SeoController::class, 'robots']);
     $r->get('/theme/{theme:[a-z0-9_-]+}/{file:[A-Za-z0-9_./-]+}', [SeoController::class, 'asset']);
@@ -188,6 +194,10 @@ return static function (Router $r): void {
     $r->get($a . '/menus', Guard::wrap([MenusController::class, 'index'], 'owner'));
     $r->post($a . '/menus', Guard::wrap([MenusController::class, 'save'], 'owner'));
 
+    $r->get($a . '/translations', Guard::wrap([TranslationsController::class, 'index'], 'owner'));
+    $r->post($a . '/translations', Guard::wrap([TranslationsController::class, 'save'], 'owner'));
+    $r->post($a . '/translations/reset', Guard::wrap([TranslationsController::class, 'reset'], 'owner'));
+
     $r->get($a . '/backups', Guard::wrap([BackupsController::class, 'index'], 'owner'));
     $r->post($a . '/backups/archive', Guard::wrap([BackupsController::class, 'archive'], 'owner'));
     $r->post($a . '/backups/create', Guard::wrap([BackupsController::class, 'create'], 'owner'));
@@ -197,8 +207,24 @@ return static function (Router $r): void {
 
     // Страницы, созданные в админке: /{slug} и /kk/{slug} — строго после всех остальных маршрутов
     foreach (['ru', 'kk'] as $lang) {
-        $r->get($lang === 'kk' ? '/kk/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}' : '/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}',
+        $r->get('/' . $lang . '/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}',
             static fn(array $p = []) => (new SiteController($lang))->dispatch('staticPage', $p));
+    }
+
+    // Старые адреса без языка (/novosti, /kontakty, /{slug} ...) — 301 на /ru/...
+    $legacy = static function (array $p = []): string {
+        $uri = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+        $base = rtrim((string)config('base_path', ''), '/');
+        if ($base !== '' && str_starts_with($uri, $base)) {
+            $uri = substr($uri, strlen($base));
+        }
+        $qs = (string)($_SERVER['QUERY_STRING'] ?? '');
+        redirect(url('/ru' . '/' . ltrim($uri, '/') . ($qs !== '' ? '?' . $qs : '')), 301);
+    };
+    foreach (['/pedagogi', '/gruppy', '/novosti', '/novosti/{slug:[A-Za-z0-9_-]+}', '/fotogalereya',
+        '/fotogalereya/{slug:[A-Za-z0-9_-]+}', '/video', '/dokumenty', '/dokumenty/{id:\d+}', '/dostizheniya',
+        '/otzyvy', '/kontakty', '/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}'] as $old) {
+        $r->get($old, $legacy);
     }
 
     if (getenv('APP_ENV') === 'testing') {

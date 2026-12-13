@@ -79,7 +79,7 @@ $langSwitch = static function (string $cls) use ($site, $lang): void {
 <?php endif; ?>
 <?php foreach ($meta['alternates'] as $l => $href): ?><link rel="alternate" hreflang="<?= e($l) ?>" href="<?= e($href) ?>">
 <?php endforeach; ?>
-<?php if ($meta['alternates']): ?><link rel="alternate" hreflang="x-default" href="<?= e($meta['alternates']['ru']) ?>">
+<?php if ($meta['alternates']): ?><link rel="alternate" hreflang="x-default" href="<?= e($meta['alternates'][\App\Site\Ctx::defaultLang()]) ?>">
 <?php endif; ?>
 <meta property="og:site_name" content="<?= e($site['name']) ?>">
 <meta property="og:type" content="<?= e($meta['og_type']) ?>">

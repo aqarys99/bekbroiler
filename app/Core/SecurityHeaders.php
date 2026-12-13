@@ -52,11 +52,11 @@ final class SecurityHeaders
         return $h;
     }
 
-    /** /dokumenty/{id} и /kk/dokumenty/{id} (с учётом base_path). */
+    /** /{ru,kk}/dokumenty/{id} (с учётом base_path). */
     public static function isPdfViewerPath(string $path): bool
     {
         $base = preg_quote(rtrim((string)config('base_path', ''), '/'), '~');
-        return preg_match('~^' . $base . '(/kk)?/dokumenty/\d+/?$~', $path) === 1;
+        return preg_match('~^' . $base . '(/(?:kk|ru))?/dokumenty/\d+/?$~', $path) === 1;
     }
 
     public static function isHttps(): bool

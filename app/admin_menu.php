@@ -30,6 +30,7 @@ return [
         'label' => 'menu.group.appearance',
         'items' => [
             ['key' => 'menus', 'label' => 'menu.menus', 'url' => '/menus', 'icon' => 'menu', 'role' => 'owner', 'testid' => 'nav-menus'],
+            ['key' => 'translations', 'label' => 'menu.translations', 'url' => '/translations', 'icon' => 'chat', 'role' => 'owner', 'testid' => 'nav-translations'],
         ],
     ],
     [

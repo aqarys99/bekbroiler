@@ -26,19 +26,23 @@ final class Ctx
         return self::$lang === 'kk';
     }
 
+    /** Язык по умолчанию (настройка default_lang); казахский — только если он включён. */
+    public static function defaultLang(): string
+    {
+        return setting('default_lang', 'kk') === 'kk' && self::kkEnabled() ? 'kk' : 'ru';
+    }
+
     public static function kkEnabled(): bool
     {
-        return (bool)setting('kk_enabled', false);
+        return (bool)setting('kk_enabled', true);
     }
 
     /** Адрес страницы сайта с префиксом языка. */
     public static function url(string $path = '/', array $query = [], ?string $lang = null): string
     {
-        $lang ??= self::$lang;
+        $lang = ($lang ?? self::$lang) === 'kk' ? 'kk' : 'ru';
         $path = '/' . ltrim($path, '/');
-        if ($lang === 'kk') {
-            $path = $path === '/' ? '/kk' : '/kk' . $path;
-        }
+        $path = $path === '/' ? '/' . $lang : '/' . $lang . $path;
         return url($path, $query);
     }
 
@@ -49,10 +53,10 @@ final class Ctx
     public static function pick(array $row, string $field, ?string $kkKey = null, bool $flag = true): string
     {
         $ru = trim((string)($row[$field] ?? ''));
-        if (!self::isKk()) {
-            return $ru;
-        }
         $kk = trim((string)($row[$kkKey ?? $field . '_kk'] ?? ''));
+        if (!self::isKk()) {
+            return $ru !== '' ? $ru : $kk;
+        }
         if ($kk !== '' && ($kk !== $ru || !$flag)) {
             return $kk;
         }
@@ -83,10 +87,13 @@ final class Ctx
             $path = substr($path, strlen($base));
         }
         $path = '/' . ltrim($path, '/');
-        $lang = 'ru';
-        if ($path === '/kk' || str_starts_with($path, '/kk/')) {
-            $lang = 'kk';
-            $path = substr($path, 3) ?: '/';
+        $lang = self::defaultLang();
+        foreach (['ru', 'kk'] as $l) {
+            if ($path === '/' . $l || str_starts_with($path, '/' . $l . '/')) {
+                $lang = $l;
+                $path = substr($path, 3) ?: '/';
+                break;
+            }
         }
         return [$lang, $path === '' ? '/' : $path];
     }

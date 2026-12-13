@@ -79,6 +79,8 @@ final class Installer
                     'key'   => 'site_name',
                     'value' => json_encode($data['site_name'], JSON_UNESCAPED_UNICODE),
                 ]);
+                Database::insert('settings', ['key' => 'default_lang', 'value' => json_encode('kk')]);
+                Database::insert('settings', ['key' => 'kk_enabled', 'value' => json_encode(true)]);
                 Audit::log($id, 'create', 'user', $id);
                 return $id;
             });

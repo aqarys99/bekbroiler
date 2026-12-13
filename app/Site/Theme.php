@@ -103,24 +103,38 @@ final class Theme
         })($file, $data);
     }
 
-    /** Строка интерфейса темы (themes/<тема>/lang/<язык>.php по цепочке), нет — русская, нет — ключ. */
+    /** @var array<string,array<string,string>> */
+    private static array $strings = [];
+
+    /** Сброс кэша строк (после сохранения в «Переводах», в тестах). */
+    public static function resetStringCache(): void
+    {
+        self::$strings = [];
+    }
+
+    /** Строки темы для языка: файлы по цепочке (потомок перекрывает предка), поверх — правки из БД. */
+    private static function stringsFor(string $lang): array
+    {
+        $theme = self::name();
+        $k = self::root() . '|' . $theme . ':' . $lang;
+        if (!isset(self::$strings[$k])) {
+            $all = \App\Models\ThemeString::fileStrings($lang, $theme);
+            self::$strings[$k] = \App\Models\ThemeString::overrides($theme, $lang) + $all;
+        }
+        return self::$strings[$k];
+    }
+
+    /** Строка интерфейса темы (правка из БД, иначе themes/<тема>/lang/<язык>.php по цепочке), нет — русская, нет — ключ. */
     public static function string(string $key, array $replace = []): string
     {
-        static $cache = [];
         foreach ([Ctx::$lang, 'ru'] as $lang) {
-            foreach (self::chain() as $t) {
-                $k = $t . ':' . $lang;
-                if (!isset($cache[$k])) {
-                    $f = self::root() . '/' . $t . '/lang/' . $lang . '.php';
-                    $cache[$k] = is_file($f) ? (array)require $f : [];
+            $strings = self::stringsFor($lang);
+            if (isset($strings[$key])) {
+                $pairs = [];
+                foreach ($replace as $n => $v) {
+                    $pairs[':' . $n] = (string)$v;
                 }
-                if (isset($cache[$k][$key])) {
-                    $pairs = [];
-                    foreach ($replace as $n => $v) {
-                        $pairs[':' . $n] = (string)$v;
-                    }
-                    return $pairs ? strtr((string)$cache[$k][$key], $pairs) : (string)$cache[$k][$key];
-                }
+                return $pairs ? strtr((string)$strings[$key], $pairs) : (string)$strings[$key];
             }
         }
         return $key;

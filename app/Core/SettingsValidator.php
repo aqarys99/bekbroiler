@@ -79,7 +79,7 @@ final class SettingsValidator
             $v[$k] = $id;
         }
         $v['kk_enabled'] = !empty($in['kk_enabled']);
-        $v['default_lang'] = $str('default_lang') ?: 'ru';
+        $v['default_lang'] = $str('default_lang') ?: 'kk';
         if (!in_array($v['default_lang'], ['ru', 'kk'], true)) {
             $err['default_lang'] = t('settings.error.lang');
         } elseif ($v['default_lang'] === 'kk' && !$v['kk_enabled']) {

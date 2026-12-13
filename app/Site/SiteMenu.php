@@ -83,7 +83,7 @@ final class SiteMenu
     private static function label(string $ru, string $kk, string $defRu, string $defKk): string
     {
         if (!Ctx::isKk()) {
-            return $ru !== '' ? $ru : $defRu;
+            return $ru !== '' ? $ru : ($defRu !== '' ? $defRu : ($defKk !== '' ? $defKk : $kk));
         }
         foreach ([$kk, $defKk, $defRu, $ru] as $c) {
             if ($c !== '') {

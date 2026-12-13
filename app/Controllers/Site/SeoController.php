@@ -54,13 +54,14 @@ final class SeoController
         $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
             . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
         foreach ($items as [$path, $mod]) {
-            foreach ($kk ? ['ru', 'kk'] : ['ru'] as $lang) {
+            foreach ($kk ? ['kk', 'ru'] : ['ru'] as $lang) {
                 $out .= '<url><loc>' . $x($origin . Ctx::url($path, [], $lang)) . '</loc>';
                 if ($mod !== null && $mod !== '') {
                     $out .= '<lastmod>' . $x($mod) . '</lastmod>';
                 }
                 if ($kk) {
-                    foreach (['ru', 'kk'] as $l) {
+                    $out .= '<xhtml:link rel="alternate" hreflang="x-default" href="' . $x($origin . Ctx::url($path, [], Ctx::defaultLang())) . '"/>';
+                    foreach (['kk', 'ru'] as $l) {
                         $out .= '<xhtml:link rel="alternate" hreflang="' . $l . '" href="' . $x($origin . Ctx::url($path, [], $l)) . '"/>';
                     }
                 }

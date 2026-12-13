@@ -27,11 +27,11 @@ final class SettingsController extends BaseController
         }
         $f['site_name'] = (string)Settings::get('site_name', t('app.name'));
         $f['theme'] = (string)Settings::get('theme', 'sun');
-        $f['default_lang'] = (string)Settings::get('default_lang', 'ru');
+        $f['default_lang'] = (string)Settings::get('default_lang', 'kk');
         $f['teach_langs'] = (array)Settings::get('teach_langs', ['ru']);
         $f['phones'] = implode("\n", (array)Settings::get('phones', []));
         $f['color'] = (string)Settings::get('color', SettingsValidator::COLORS[0]);
-        $f['kk_enabled'] = (bool)Settings::get('kk_enabled', false);
+        $f['kk_enabled'] = (bool)Settings::get('kk_enabled', true);
         $f['a11y_enabled'] = (bool)Settings::get('a11y_enabled', true);
         $f['map_code'] = ($src = (string)Settings::get('map_src', '')) !== '' ? '<iframe src="' . $src . '"></iframe>' : '';
         $f['logo_media_id'] = (int)Settings::get('logo_media_id', 0) ?: null;
