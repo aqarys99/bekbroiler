@@ -16,7 +16,7 @@ final class GuardJsonTest extends AuthTestCase
         parent::tearDown();
     }
 
-    private function call(string $role = 'editor'): array
+    private function call(string $role = '*'): array
     {
         $h = Guard::wrap(static fn() => 'handled', $role);
         $out = $h([]);
@@ -81,10 +81,10 @@ final class GuardJsonTest extends AuthTestCase
     {
         $this->loginAs('editor');
         $_SERVER['HTTP_X_REQUESTED_WITH'] = 'fetch';
-        $this->assertSame('forbidden', $this->call('owner')['code']);
+        $this->assertSame('forbidden', $this->call('backups')['code']);
         $_SERVER['HTTP_X_REQUESTED_WITH'] = '';
         $this->expectException(HttpException::class);
-        $this->call('owner');
+        $this->call('backups');
     }
 
     public function testOversizedBodyIs413BeforeCsrf(): void

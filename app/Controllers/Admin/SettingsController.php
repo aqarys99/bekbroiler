@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 use App\Core\Audit;
 use App\Core\DiskUsage;
 use App\Core\Flash;
+use App\Core\Permissions;
 use App\Core\SettingsValidator;
 use App\Core\SiteCache;
 use App\Models\Media;
@@ -43,7 +44,15 @@ final class SettingsController extends BaseController
     public function save(array $params = []): string
     {
         $user = $this->currentUser();
-        $res = SettingsValidator::validate($_POST);
+        $input = $_POST;
+        if (!Permissions::can($user, 'settings_tech', 'edit')) {
+            // технические настройки (тема, квота диска) меняет только superadmin: присланные значения игнорируем
+            foreach (Permissions::TECH_SETTINGS as $k) {
+                $stored = Settings::get($k, $k === 'theme' ? 'sun' : '');
+                $input[$k] = is_scalar($stored) ? (string)$stored : '';
+            }
+        }
+        $res = SettingsValidator::validate($input);
         if ($res['errors']) {
             $f = $res['values'];
             $f['phones'] = implode("\n", $f['phones']);
@@ -52,6 +61,9 @@ final class SettingsController extends BaseController
         }
         $values = $res['values'];
         $values['disk_quota_mb'] = $values['disk_quota_mb'] === '' ? null : (float)$values['disk_quota_mb'];
+        if (!Permissions::can($user, 'settings_tech', 'edit')) {
+            unset($values['theme'], $values['disk_quota_mb']);
+        }
         Settings::setMany($values);
         Audit::log((int)$user['id'], 'settings.update', 'settings');
         SiteCache::flush();

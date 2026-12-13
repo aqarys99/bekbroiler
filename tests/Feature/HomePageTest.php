@@ -159,7 +159,7 @@ final class HomePageTest extends TestCase
         foreach ($router->routes() as $r) {
             if (str_contains($r['pattern'], '/home')) {
                 $found++;
-                $this->assertSame('owner', Guard::roleOf($r['handler']), $r['pattern']);
+                $this->assertSame('home', Guard::sectionOf($r['handler']), $r['pattern']);
             }
         }
         $this->assertGreaterThan(15, $found);

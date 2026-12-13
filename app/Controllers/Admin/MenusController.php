@@ -8,7 +8,7 @@ use App\Core\Flash;
 use App\Models\MenuItem;
 use App\Models\Page;
 
-/** Внешний вид -> Меню (только owner): главное меню и подвал сайта. */
+/** Внешний вид -> Меню (просмотр всем, правка — admin и superadmin): главное меню и подвал сайта. */
 final class MenusController extends BaseController
 {
     public function index(array $params = []): string

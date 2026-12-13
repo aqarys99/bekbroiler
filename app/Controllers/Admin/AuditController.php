@@ -5,7 +5,7 @@ namespace App\Controllers\Admin;
 
 use App\Core\Database;
 
-/** Журнал действий (только owner). Читает audit_log; паролей и токенов там нет по построению. */
+/** Журнал действий (только superadmin). Читает audit_log; паролей и токенов там нет по построению. */
 final class AuditController extends BaseController
 {
     public const PER_PAGE = 30;

@@ -23,7 +23,7 @@ abstract class AuthTestCase extends TestCase
         Config::reset();
         Config::set(['base_path' => '']);
         $this->pdo = $this->freshDatabase();
-        $this->ownerId = User::create('Иванова Мария', 'owner', 'Owner-pass-2026', 'owner');
+        $this->ownerId = User::create('Иванова Мария', 'owner', 'Owner-pass-2026', 'superadmin');
         $this->editorId = User::create('Петрова Анна', 'editor', 'Editor-pass-2026', 'editor');
         $this->resetRequest();
 
@@ -31,6 +31,11 @@ abstract class AuthTestCase extends TestCase
         mkdir($dir . '/layouts');
         mkdir($dir . '/users');
         mkdir($dir . '/profile');
+        mkdir($dir . '/auth');
+        file_put_contents($dir . '/layouts/auth.php', '<?= $content ?>');
+        foreach (['auth/forgot', 'auth/reset'] as $t) {
+            file_put_contents($dir . '/' . $t . '.php', 'tpl:' . $t . '|<?= $generalError ?? "" ?>');
+        }
         file_put_contents($dir . '/layouts/admin.php', '<?= $content ?>');
         foreach (['users/index', 'users/form', 'users/password', 'profile/show'] as $t) {
             file_put_contents($dir . '/' . $t . '.php', 'tpl:' . $t . '|<?= $generalError ?? "" ?>');

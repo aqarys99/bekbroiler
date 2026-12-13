@@ -88,13 +88,13 @@ final class MigratorTest extends TestCase
     public function testForeignKeySetNullAndRoleCheck(): void
     {
         $pdo = $this->freshDatabase();
-        $pdo->exec("INSERT INTO users (id, name, login, password_hash, role) VALUES (1,'A','a','h','owner')");
+        $pdo->exec("INSERT INTO users (id, name, login, password_hash, role) VALUES (1,'A','a','h','superadmin')");
         $pdo->exec("INSERT INTO audit_log (user_id, action, entity, entity_id) VALUES (1,'create','user',1)");
         $pdo->exec('DELETE FROM users WHERE id = 1');
         $this->assertNull($pdo->query('SELECT user_id FROM audit_log')->fetchColumn());
 
         $this->expectException(\PDOException::class);
-        $pdo->exec("INSERT INTO users (name, login, password_hash, role) VALUES ('B','b','h','admin')");
+        $pdo->exec("INSERT INTO users (name, login, password_hash, role) VALUES ('B','b','h','owner')");
     }
 
     public function testLoginUniqueNoCase(): void

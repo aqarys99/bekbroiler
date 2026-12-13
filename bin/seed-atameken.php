@@ -44,6 +44,7 @@ use App\Models\Page;
 use App\Models\Settings;
 use App\Models\StarterContent;
 use App\Models\Staff;
+use App\Models\User;
 
 date_default_timezone_set('UTC');
 Config::load();
@@ -65,7 +66,18 @@ try {
         (new Migrator())->migrate();
     }
     Config::load();
-    $ownerId = (int)Database::fetchValue("SELECT id FROM users WHERE role = 'owner' ORDER BY id LIMIT 1");
+    $ownerId = (int)Database::fetchValue("SELECT id FROM users WHERE role = 'superadmin' ORDER BY id LIMIT 1");
+
+    // демо-пользователи трёх ролей (admin — superadmin; пароли только в консоль)
+    foreach ([
+        ['zavedushaya', 'Заведующая', 'atameken-admin-2026', 'admin', 'zavedushaya@example.kz'],
+        ['metodist', 'Методист', 'atameken-editor-2026', 'editor', 'metodist@example.kz'],
+    ] as [$demoLogin, $demoName, $demoPass, $demoRole, $demoEmail]) {
+        if (User::findByLogin($demoLogin) === null) {
+            User::create($demoName, $demoLogin, $demoPass, $demoRole, $demoEmail);
+            $say("Пользователь $demoLogin ($demoRole), пароль: $demoPass");
+        }
+    }
 
     // 2. фото (одно и то же фото грузится один раз)
     $mediaByFile = [];

@@ -20,14 +20,17 @@ final class RoutesGuardTest extends TestCase
                 continue;
             }
             $admin++;
-            $role = Guard::roleOf($route['handler']);
-            if ($p === '/admin/login' || $p === '/admin/lang') {
+            $role = Guard::sectionOf($route['handler']);
+            if (in_array($p, ['/admin/login', '/admin/lang', '/admin/forgot'], true) || str_starts_with($p, '/admin/reset/')) {
                 $this->assertNull($role, "{$route['method']} $p не должен быть под Guard");
                 continue;
             }
             $this->assertNotNull($role, "{$route['method']} $p не обёрнут Guard");
             if (str_starts_with($p, '/admin/users')) {
-                $this->assertSame('owner', $role, "{$route['method']} $p требует owner");
+                $this->assertSame('users', $role, "{$route['method']} $p — раздел users");
+            }
+            if (str_starts_with($p, '/admin/backups') || str_starts_with($p, '/admin/audit')) {
+                $this->assertContains($role, ['backups', 'audit'], "{$route['method']} $p — только superadmin");
             }
         }
         $this->assertGreaterThanOrEqual(15, $admin);

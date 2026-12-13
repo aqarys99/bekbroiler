@@ -81,7 +81,7 @@ final class NewsControllerTest extends AuthTestCase
                 continue;
             }
             $seen++;
-            $this->assertSame('editor', Guard::roleOf($route['handler']), $route['method'] . ' ' . $route['pattern']);
+            $this->assertSame('news', Guard::sectionOf($route['handler']), $route['method'] . ' ' . $route['pattern']);
         }
         $this->assertSame(14, $seen);
     }
@@ -113,7 +113,7 @@ final class NewsControllerTest extends AuthTestCase
         Auth::reset();
         $_SESSION = [];
         $this->loginAs('owner');
-        $h = Guard::wrap([NewsController::class, 'index'], 'editor');
+        $h = Guard::wrap([NewsController::class, 'index'], 'news');
         $this->nextRequest();
         $this->assertSame('index', $this->out($h([]))['tpl']);
     }
@@ -122,7 +122,7 @@ final class NewsControllerTest extends AuthTestCase
     {
         Auth::reset();
         $_SESSION = [];
-        $h = Guard::wrap([NewsController::class, 'index'], 'editor');
+        $h = Guard::wrap([NewsController::class, 'index'], 'news');
         $r = $this->redirectOf(fn() => $h([]));
         $this->assertStringContainsString('/admin/login', $r->url);
         $_SERVER['REQUEST_METHOD'] = 'POST';

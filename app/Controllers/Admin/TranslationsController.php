@@ -8,7 +8,7 @@ use App\Core\Flash;
 use App\Models\ThemeString;
 use App\Site\Theme;
 
-/** Внешний вид -> Переводы (только owner): строки интерфейса активной темы сайта на казахском и русском. */
+/** Внешний вид -> Переводы (просмотр всем, правка — admin и superadmin): строки интерфейса активной темы сайта на казахском и русском. */
 final class TranslationsController extends BaseController
 {
     public function index(array $params = []): string

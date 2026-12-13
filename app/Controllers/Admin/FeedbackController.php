@@ -8,7 +8,7 @@ use App\Core\Flash;
 use App\Core\SiteCache;
 use App\Models\Feedback;
 
-/** Раздел «Обращения». Доступ задаёт Feedback::ROLE (сейчас владелец). */
+/** Раздел «Обращения». Доступ задаёт Permissions (раздел feedback). */
 final class FeedbackController extends BaseController
 {
     public function index(array $params = []): string

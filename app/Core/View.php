@@ -20,6 +20,11 @@ final class View
     public static function render(string $template, array $data = [], ?string $layout = 'layouts/auth'): string
     {
         $content = self::capture($template, $data);
+        if (!empty($data['readOnly'])) {
+            // роль без права правки в разделе: убираем формы изменения и кнопки «добавить/изменить»
+            $content = '<div class="alert alert--info" role="status" data-testid="readonly-note">' . e(t('perm.readonly')) . '</div>'
+                . Permissions::stripEditControls($content);
+        }
         if ($layout === null) {
             return $content;
         }

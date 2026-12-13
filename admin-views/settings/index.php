@@ -68,12 +68,13 @@ $isPreset = isset($colorNames[$curColor]);
     <section class="card settings__sec">
       <h2><?= e(t('settings.sec.disk')) ?></h2>
       <p class="field__hint" data-testid="settings-disk-line"><?= e($diskLine) ?></p>
-      <?php $text('disk_quota_mb', t('settings.disk_quota'), ['inputmode' => 'decimal', 'max' => 12, 'hint' => t('settings.disk_quota.hint')]); ?>
+      <?php if (can('settings_tech', 'edit')) { $text('disk_quota_mb', t('settings.disk_quota'), ['inputmode' => 'decimal', 'max' => 12, 'hint' => t('settings.disk_quota.hint')]); } ?>
     </section>
   </div>
 
   <div class="settings__panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look" data-panel="look">
-    <section class="card settings__sec">
+    <?php if (can('settings_tech', 'edit')): ?>
+    <section class="card settings__sec" data-testid="settings-theme-section">
       <h2><?= e(t('settings.sec.theme')) ?></h2>
       <p class="field__hint"><?= e(t('settings.theme.hint')) ?></p>
       <div class="theme-grid" role="radiogroup" aria-label="<?= e(t('settings.sec.theme')) ?>">
@@ -86,6 +87,9 @@ $isPreset = isset($colorNames[$curColor]);
         <?php endforeach; ?>
       </div>
       <?= $err('theme') ?>
+    </section>
+    <?php endif; ?>
+    <section class="card settings__sec">
       <div class="settings__row">
         <fieldset class="field" data-color-field>
           <legend class="field__label"><?= e(t('settings.color')) ?></legend>

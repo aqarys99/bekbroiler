@@ -12,7 +12,7 @@ final class MediaMenuTest extends TestCase
     public function testMediaItemForBothRolesAndActiveOnCard(): void
     {
         Config::set(['base_path' => '']);
-        foreach (['owner', 'editor'] as $role) {
+        foreach (['superadmin', 'admin', 'editor'] as $role) {
             foreach (['/admin/media', '/admin/media/7'] as $path) {
                 $items = array_merge(...array_column(Menu::build(['role' => $role], $path), 'items'));
                 $media = array_values(array_filter($items, static fn($i) => $i['key'] === 'media'));

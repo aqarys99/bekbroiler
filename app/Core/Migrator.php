@@ -71,6 +71,11 @@ final class Migrator
                 continue;
             }
             $sql = (string)file_get_contents($info['file']);
+            // пересборка таблицы: PRAGMA foreign_keys нельзя менять внутри транзакции, иначе DROP TABLE сработает как каскадное удаление
+            $fkOff = str_contains($sql, '-- migrator: foreign_keys=off');
+            if ($fkOff) {
+                $this->pdo->exec('PRAGMA foreign_keys = OFF');
+            }
             try {
                 $this->pdo->exec('BEGIN IMMEDIATE');
                 $st = $this->pdo->prepare('SELECT 1 FROM schema_migrations WHERE version = ?');
@@ -80,6 +85,9 @@ final class Migrator
                     $this->pdo->prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)')
                         ->execute([$version, $info['name'], gmdate('Y-m-d H:i:s')]);
                     $done[] = $info['name'];
+                    if ($fkOff && $this->pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
+                        throw new \RuntimeException('нарушены внешние ключи после пересборки таблицы');
+                    }
                 }
                 $this->pdo->exec('COMMIT');
             } catch (\Throwable $e) {
@@ -89,6 +97,10 @@ final class Migrator
                     // транзакции уже нет — откатывать нечего
                 }
                 throw new \RuntimeException('Миграция ' . $info['name'] . ': ' . $e->getMessage(), 0, $e);
+            } finally {
+                if ($fkOff) {
+                    $this->pdo->exec('PRAGMA foreign_keys = ON');
+                }
             }
         }
         return $done;

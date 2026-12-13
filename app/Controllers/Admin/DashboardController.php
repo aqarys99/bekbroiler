@@ -71,14 +71,14 @@ final class DashboardController extends BaseController
     private function actions(array $user): array
     {
         $all = [
-            ['key' => 'photo', 'label' => 'dashboard.action.photo', 'url' => '/gallery', 'icon' => 'image', 'role' => 'editor'],
-            ['key' => 'document', 'label' => 'dashboard.action.document', 'url' => '/attestation', 'icon' => 'doc', 'role' => 'editor'],
-            ['key' => 'video', 'label' => 'dashboard.action.video', 'url' => '/videos', 'icon' => 'video', 'role' => 'editor'],
-            ['key' => 'news', 'label' => 'dashboard.action.news', 'url' => '/news/new', 'icon' => 'news', 'role' => 'editor'],
+            ['key' => 'photo', 'label' => 'dashboard.action.photo', 'url' => '/gallery', 'icon' => 'image', 'section' => 'gallery', 'action' => 'edit'],
+            ['key' => 'document', 'label' => 'dashboard.action.document', 'url' => '/attestation', 'icon' => 'doc', 'section' => 'attestation', 'action' => 'view'],
+            ['key' => 'video', 'label' => 'dashboard.action.video', 'url' => '/videos', 'icon' => 'video', 'section' => 'videos', 'action' => 'view'],
+            ['key' => 'news', 'label' => 'dashboard.action.news', 'url' => '/news/new', 'icon' => 'news', 'section' => 'news', 'action' => 'edit'],
         ];
         $out = [];
         foreach ($all as $a) {
-            if ($a['role'] === 'owner' && ($user['role'] ?? '') !== 'owner') {
+            if (!\App\Core\Permissions::can($user, $a['section'], $a['action'])) {
                 continue;
             }
             $out[] = ['key' => $a['key'], 'label' => t($a['label']), 'url' => admin_url($a['url']), 'icon' => $a['icon']];

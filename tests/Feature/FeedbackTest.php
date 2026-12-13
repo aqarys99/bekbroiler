@@ -150,7 +150,7 @@ final class FeedbackTest extends AuthTestCase
         $id = Feedback::create('Данияр', '+7 707 111 22 33', 'Вопрос по оплате', 'kk', '1.1.1.1');
         $this->assertSame(1, Feedback::countNew());
         $this->loginAs('owner');
-        $items = array_merge(...array_column(Menu::build(['role' => 'owner']), 'items'));
+        $items = array_merge(...array_column(Menu::build(['role' => 'admin']), 'items'));
         $fb = array_values(array_filter($items, fn($i) => $i['key'] === 'feedback'))[0];
         $this->assertSame(1, $fb['badge']);
 
@@ -179,10 +179,10 @@ final class FeedbackTest extends AuthTestCase
         foreach (['GET /admin/feedback', 'POST /admin/feedback/5/status', 'POST /admin/feedback/5/delete'] as $rt) {
             [$m, $p] = explode(' ', $rt);
             $res = $r->resolve($m, $p);
-            $this->assertSame(Feedback::ROLE, Guard::roleOf($res['handler']), $rt);
+            $this->assertSame(Feedback::SECTION, Guard::sectionOf($res['handler']), $rt);
         }
         // публичная форма — POST без Guard
-        $this->assertNull(Guard::roleOf($r->resolve('POST', '/kk/kontakty')['handler']));
+        $this->assertNull(Guard::sectionOf($r->resolve('POST', '/kk/kontakty')['handler']));
     }
 
     public function testYandexMap(): void

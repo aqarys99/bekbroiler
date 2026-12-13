@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Flash;
+use App\Core\Guard;
 use App\Core\Menu;
 use App\Core\View;
 
@@ -36,7 +37,9 @@ abstract class BaseController
         $user = $this->currentUser();
         $siteName = $this->siteName();
         http_response_code($status);
+        $readOnly = Guard::readOnlySection($user) !== null;
         return View::render($template, $data + [
+            'readOnly'    => $readOnly,
             'title'       => $sectionTitle . ' — ' . $siteName,
             'user'        => $user,
             'menu'        => Menu::build($user),

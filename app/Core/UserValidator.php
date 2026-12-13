@@ -47,6 +47,24 @@ final class UserValidator
         return null;
     }
 
+    public static function cleanEmail(mixed $v): string
+    {
+        return is_string($v) ? mb_strtolower(trim($v)) : '';
+    }
+
+    /** Email необязателен (без него не работает восстановление пароля); уникален без учёта регистра. */
+    public static function emailError(string $email, ?int $exceptId = null): ?string
+    {
+        if ($email === '') {
+            return null;
+        }
+        if (!Mailer::validEmail($email)) {
+            return 'validation.email.invalid';
+        }
+        $other = User::findByEmail($email);
+        return $other !== null && (int)$other['id'] !== $exceptId ? 'validation.email.taken' : null;
+    }
+
     public static function passwordError(string $pass): ?string
     {
         if ($pass === '') {
@@ -63,6 +81,6 @@ final class UserValidator
 
     public static function roleError(mixed $role): ?string
     {
-        return is_string($role) && in_array($role, ['owner', 'editor'], true) ? null : 'validation.role.invalid';
+        return is_string($role) && in_array($role, Permissions::ROLES, true) ? null : 'validation.role.invalid';
     }
 }

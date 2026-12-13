@@ -290,3 +290,11 @@ if (!function_exists('loc')) {
         return \App\Site\Ctx::pick($row, $field, $kkKey, $flag);
     }
 }
+
+if (!function_exists('can')) {
+    /** Есть ли у вошедшего пользователя право на действие в разделе (см. App\Core\Permissions). */
+    function can(string $section, string $action = 'view'): bool
+    {
+        return \App\Core\Permissions::can(\App\Core\Auth::user(), $section, $action);
+    }
+}

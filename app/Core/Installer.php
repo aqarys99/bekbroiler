@@ -62,7 +62,7 @@ final class Installer
             $migrations = (new Migrator($pdo))->migrate();
 
             $ownerId = (int)self::immediateTransaction($pdo, static function () use ($data): int {
-                if ((int)Database::fetchValue("SELECT COUNT(*) FROM users WHERE role = 'owner'") > 0) {
+                if ((int)Database::fetchValue("SELECT COUNT(*) FROM users WHERE role = 'superadmin'") > 0) {
                     throw new InstallException('install.error.owner_exists', 422);
                 }
                 $now = gmdate('Y-m-d H:i:s');
@@ -70,7 +70,7 @@ final class Installer
                     'name'          => $data['owner_name'],
                     'login'         => $data['login'],
                     'password_hash' => password_hash($data['password'], PASSWORD_DEFAULT),
-                    'role'          => 'owner',
+                    'role'          => 'superadmin',
                     'is_active'     => 1,
                     'created_at'    => $now,
                     'updated_at'    => $now,

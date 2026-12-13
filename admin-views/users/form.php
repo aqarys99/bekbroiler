@@ -1,5 +1,5 @@
 <?php
-/** @var ?array $target @var array $old @var array $errors @var ?string $generalError @var ?string $roleLocked @var string $formAction */
+/** @var array $roles @var ?array $target @var array $old @var array $errors @var ?string $generalError @var ?string $roleLocked @var string $formAction */
 $isNew = $target === null;
 $role = $old['role'] ?? 'editor';
 $roleErr = $errors['role'] ?? null;
@@ -19,14 +19,18 @@ $describe = trim(($roleErr ? 'f-role-error ' : '') . ($roleLocked ? 'f-role-lock
     $f = ['name' => 'login', 'label' => t('users.field.login'), 'value' => $old['login'] ?? '', 'testid' => 'user-form-login', 'error' => $errors['login'] ?? null, 'autocomplete' => 'off'];
     include __DIR__ . '/../partials/field.php';
     ?>
+    <?php
+    $f = ['name' => 'email', 'type' => 'email', 'label' => t('users.field.email'), 'value' => $old['email'] ?? '', 'testid' => 'user-form-email', 'error' => $errors['email'] ?? null, 'autocomplete' => 'off', 'hint' => t('users.field.email.hint')];
+    include __DIR__ . '/../partials/field.php';
+    ?>
     <div class="field">
       <label for="f-role"><?= e(t('users.field.role')) ?></label>
       <select class="input select" id="f-role" name="role" data-testid="user-form-role"<?= $roleLocked ? ' disabled' : '' ?><?= $roleErr ? ' aria-invalid="true"' : '' ?> aria-describedby="<?= e($describe) ?>">
-        <?php foreach (['editor', 'owner'] as $r): ?>
+        <?php foreach (array_values(array_unique([...$roles, $role])) as $r): if (!in_array($r, \App\Core\Permissions::ROLES, true)) { continue; } ?>
         <option value="<?= $r ?>"<?= $role === $r ? ' selected' : '' ?>><?= e(t('role.' . $r)) ?></option>
         <?php endforeach; ?>
       </select>
-      <span class="field__hint" id="f-role-hint"><?= e(t('role.owner')) ?>: <?= e(t('role.owner.hint')) ?>. <?= e(t('role.editor')) ?>: <?= e(t('role.editor.hint')) ?>.</span>
+      <span class="field__hint" id="f-role-hint"><?php foreach ($roles as $i => $r): ?><?= $i ? ' ' : '' ?><?= e(t('role.' . $r)) ?>: <?= e(t('role.' . $r . '.hint')) ?>.<?php endforeach; ?></span>
       <?php if ($roleLocked): ?><span class="field__hint" id="f-role-locked" data-testid="user-form-role-locked"><?= e(t('users.role_locked.' . $roleLocked)) ?></span><?php endif; ?>
       <?php if ($roleErr): ?><span class="field__error" id="f-role-error"><?= e(t($roleErr)) ?></span><?php endif; ?>
     </div>

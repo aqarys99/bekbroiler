@@ -10,8 +10,8 @@ use App\Core\Mailer;
 /** Обращения с формы обратной связи сайта (ТЗ разд. 8). */
 final class Feedback
 {
-    /** Минимальная роль для раздела «Обращения» (позже — 'admin'; правится здесь и в app/admin_menu.php). */
-    public const ROLE = 'owner';
+    /** Раздел прав (см. Permissions): кто видит и обрабатывает обращения. */
+    public const SECTION = 'feedback';
     public const SCOPE = 'feedback';
     public const MAX_ATTEMPTS_PER_HOUR = 8;
     public const NAME_MAX = 100;

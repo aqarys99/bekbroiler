@@ -107,6 +107,8 @@ a{color:var(--accent)}a:hover{color:var(--accent-hover)}
 .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .badge--owner{background:#EAF0FD;color:var(--accent)}
 .badge--editor{background:#F0F2F5;color:#4A5160}
+.badge--superadmin{background:#1C2230;color:#fff}
+.badge--admin{background:#EAF0FD;color:var(--accent)}
 .badge--ok{background:var(--ok-bg);color:var(--ok)}
 .badge--danger{background:var(--danger-bg);color:var(--danger)}
 .badge--self{background:var(--warn-bg);color:var(--warn);margin-left:8px}

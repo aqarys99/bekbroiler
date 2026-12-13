@@ -24,14 +24,16 @@
       <?php foreach ($users as $u): $id = (int)$u['id']; $active = (int)$u['is_active'] === 1; ?>
       <tr data-testid="users-row" data-user-id="<?= $id ?>">
         <td data-label="<?= e(t('users.col.name')) ?>"><span><b><?= e($u['name']) ?></b><?php if ($u['is_self']): ?><span class="badge badge--self" data-testid="users-self-badge"><?= e(t('users.self')) ?></span><?php endif; ?></span></td>
-        <td data-label="<?= e(t('users.col.login')) ?>"><?= e($u['login']) ?></td>
-        <td data-label="<?= e(t('users.col.role')) ?>"><span class="badge badge--<?= $u['role'] === 'owner' ? 'owner' : 'editor' ?>"><?= e(t('role.' . ($u['role'] === 'owner' ? 'owner' : 'editor'))) ?></span></td>
+        <td data-label="<?= e(t('users.col.login')) ?>"><?= e($u['login']) ?><?php if (!empty($u['email'])): ?><br><span class="muted"><?= e($u['email']) ?></span><?php endif; ?></td>
+        <td data-label="<?= e(t('users.col.role')) ?>"><span class="badge badge--<?= e($u['role']) ?>" data-testid="users-role"><?= e(t('role.' . $u['role'])) ?></span></td>
         <td data-label="<?= e(t('users.col.status')) ?>"><span class="badge badge--<?= $active ? 'ok' : 'danger' ?>"><?= e(t($active ? 'users.status.active' : 'users.status.blocked')) ?></span></td>
         <td data-label="<?= e(t('users.col.last_login')) ?>"><?= $u['last_login_fmt'] !== null ? e($u['last_login_fmt']) : '<span class="muted">' . e(t('users.never')) . '</span>' ?></td>
         <td class="cell-actions">
           <div class="row-actions">
+            <?php if ($u['can_manage']): ?>
             <a class="btn btn--sm" href="<?= e(admin_url('/users/' . $id . '/edit')) ?>" data-testid="users-edit"><?= e(t('users.edit')) ?></a>
-            <?php if (!$u['is_self']): ?>
+            <?php endif; ?>
+            <?php if (!$u['is_self'] && $u['can_manage']): ?>
             <a class="btn btn--sm" href="<?= e(admin_url('/users/' . $id . '/password')) ?>" data-testid="users-reset-password"><?= e(t('users.reset_password')) ?></a>
             <?php if ($active): ?>
             <form method="post" action="<?= e(admin_url('/users/' . $id . '/block')) ?>" data-confirm="<?= e(t('users.block.confirm', ['name' => $u['name']])) ?>" data-once>

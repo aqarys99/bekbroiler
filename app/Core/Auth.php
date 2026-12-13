@@ -21,6 +21,7 @@ final class Auth
         self::$resolved = false;
         self::$user = null;
         self::$endReason = null;
+        Guard::forgetSection();
     }
 
     public static function endReason(): ?string

@@ -8,19 +8,44 @@ use WeakMap;
 
 final class Guard
 {
-    /** @var WeakMap<Closure,string>|null */
-    private static ?WeakMap $roles = null;
+    /** @var WeakMap<Closure,array{0:string,1:?string}>|null */
+    private static ?WeakMap $sections = null;
+    /** Раздел текущего запроса (для режима «только просмотр» в BaseController::page). */
+    private static ?string $currentSection = null;
 
-    /** Роль, с которой обёрнут обработчик (null — не обёрнут). Для теста охраны. */
-    public static function roleOf(mixed $handler): ?string
+    /** Раздел прав, с которым обёрнут обработчик (null — не обёрнут). Для теста охраны. */
+    public static function sectionOf(mixed $handler): ?string
     {
-        return $handler instanceof Closure && self::$roles !== null && isset(self::$roles[$handler])
-            ? self::$roles[$handler] : null;
+        return $handler instanceof Closure && self::$sections !== null && isset(self::$sections[$handler])
+            ? self::$sections[$handler][0] : null;
     }
 
-    public static function wrap(array|Closure $handler, string $role = 'editor'): Closure
+    /** Требуемое действие (view|edit) для обработчика; null — по HTTP-методу. */
+    public static function actionOf(mixed $handler): ?string
     {
-        $fn = static function (array $params = []) use ($handler, $role) {
+        return $handler instanceof Closure && self::$sections !== null && isset(self::$sections[$handler])
+            ? self::$sections[$handler][1] : null;
+    }
+
+    public static function forgetSection(): void
+    {
+        self::$currentSection = null;
+    }
+
+    /** Раздел текущего запроса, если у вошедшего нет права на правку в нём. */
+    public static function readOnlySection(?array $user): ?string
+    {
+        $s = self::$currentSection;
+        return $s !== null && $s !== '*' && $user !== null && !Permissions::can($user, $s, 'edit') ? $s : null;
+    }
+
+    /**
+     * @param string  $section раздел из Permissions ('*' — любой вошедший)
+     * @param ?string $action  view | edit; null — GET/HEAD это view, остальное edit
+     */
+    public static function wrap(array|Closure $handler, string $section = '*', ?string $action = null): Closure
+    {
+        $fn = static function (array $params = []) use ($handler, $section, $action) {
             $user = Auth::user();
             if ($user !== null) {
                 Locale::forUser($user);
@@ -44,7 +69,8 @@ final class Guard
                 }
                 redirect($login);
             }
-            if ($role === 'owner' && ($user['role'] ?? '') !== 'owner') {
+            self::$currentSection = $section;
+            if (!Permissions::can($user, $section, $action ?? ($isRead ? 'view' : 'edit'))) {
                 if ($json) {
                     return Json::respond(403, ['ok' => false, 'code' => 'forbidden', 'message' => t('error.403.title')]);
                 }
@@ -95,8 +121,8 @@ final class Guard
             [$class, $action] = $handler;
             return (new $class())->$action($params);
         };
-        self::$roles ??= new WeakMap();
-        self::$roles[$fn] = $role;
+        self::$sections ??= new WeakMap();
+        self::$sections[$fn] = [$section, $action];
         return $fn;
     }
 

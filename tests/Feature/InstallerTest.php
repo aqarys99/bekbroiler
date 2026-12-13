@@ -68,7 +68,7 @@ final class InstallerTest extends TestCase
         $this->assertTrue(Installer::isInstalled());
 
         $u = Database::fetch('SELECT * FROM users WHERE id = ?', [$id]);
-        $this->assertSame('owner', $u['role']);
+        $this->assertSame('superadmin', $u['role']);
         $this->assertSame('admin', $u['login']);
         $this->assertSame('Иванова Мария', $u['name']);
         $this->assertTrue(password_verify('Secret-pass-1', $u['password_hash']));
@@ -96,7 +96,7 @@ final class InstallerTest extends TestCase
         Installer::install($this->input());
         foreach (['admin', 'ADMIN', 'Admin'] as $l) {
             $row = Database::fetch('SELECT role, password_hash FROM users WHERE login = ?', [$l]);
-            $this->assertSame('owner', $row['role']);
+            $this->assertSame('superadmin', $row['role']);
             $this->assertTrue(password_verify('Secret-pass-1', $row['password_hash']));
         }
     }
@@ -182,7 +182,7 @@ final class InstallerTest extends TestCase
         $dbFile = $this->dir . '/storage/database.sqlite';
         $pdo = \App\Core\Database::open($dbFile);
         (new \App\Core\Migrator($pdo))->migrate();
-        $pdo->exec("INSERT INTO users (name, login, password_hash, role) VALUES ('X','x','h','owner')");
+        $pdo->exec("INSERT INTO users (name, login, password_hash, role) VALUES ('X','x','h','superadmin')");
         unset($pdo);
         try {
             Installer::install($this->input());

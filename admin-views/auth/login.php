@@ -45,7 +45,7 @@ $passErr = $errors['password'] ?? null;
 
   <div class="hint-box" data-testid="login-forgot">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg>
-    <span><?= e(t('auth.forgot')) ?></span>
+    <span><?= e(t('auth.forgot')) ?> <a href="<?= e(admin_url('/forgot')) ?>" data-testid="login-forgot-link"><?= e(t('auth.forgot_link')) ?></a></span>
   </div>
 </form>
 <p class="auth__lock" data-testid="login-lock-hint"><?= e(t('auth.lock_hint')) ?></p>

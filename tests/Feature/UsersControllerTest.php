@@ -69,7 +69,7 @@ final class UsersControllerTest extends AuthTestCase
         $this->assertSame([], $this->audit(), 'без изменений — без записи');
 
         $this->nextRequest();
-        $this->post(['name' => 'Новое Имя', 'login' => 'editor', 'role' => 'owner']);
+        $this->post(['name' => 'Новое Имя', 'login' => 'editor', 'role' => 'admin']);
         $this->redirectOf(fn() => (new UsersController())->update($p));
         $this->assertSame(
             ['update:' . $this->ownerId . ':' . $this->editorId, 'role_change:' . $this->ownerId . ':' . $this->editorId],
@@ -91,22 +91,22 @@ final class UsersControllerTest extends AuthTestCase
         $this->post(['name' => 'Иванова Мария', 'login' => 'owner', 'role' => 'editor']);
         (new UsersController())->update($p);
         $this->assertSame(422, http_response_code());
-        $this->assertSame('owner', User::find($this->ownerId)['role']);
+        $this->assertSame('superadmin', User::find($this->ownerId)['role']);
         $this->assertSame([], $this->audit());
     }
 
     public function testLastOwnerProtectedAgainstSecondOwnerDemotions(): void
     {
-        $second = User::create('Второй', 'owner2', 'Owner2-pass-2026', 'owner');
+        $second = User::create('Второй', 'owner2', 'Owner2-pass-2026', 'superadmin');
         $this->loginAs('owner');
         // owner понижает owner2: можно (останется один)
         $this->post(['name' => 'Второй', 'login' => 'owner2', 'role' => 'editor']);
         $this->redirectOf(fn() => (new UsersController())->update(['id' => (string)$second]));
         $this->assertSame('editor', User::find($second)['role']);
-        $this->assertSame(1, User::countActiveOwners());
+        $this->assertSame(1, User::countActiveSuperadmins());
 
         // вернуть owner2 в owner и логин за него: он пытается понизить owner, пока тот единственный другой
-        User::update($second, 'Второй', 'owner2', 'owner');
+        User::update($second, 'Второй', 'owner2', 'superadmin');
         $this->resetRequest();
         $this->loginAs('owner2', 'Owner2-pass-2026');
         $this->post(['name' => 'Иванова Мария', 'login' => 'owner', 'role' => 'editor']);
@@ -114,12 +114,12 @@ final class UsersControllerTest extends AuthTestCase
         $this->assertSame('editor', User::find($this->ownerId)['role']);
 
         // теперь owner2 — последний активный: понизить/заблокировать нельзя
-        $this->assertSame(1, User::countActiveOwners());
+        $this->assertSame(1, User::countActiveSuperadmins());
         $this->nextRequest();
         $this->post([]);
         (new UsersController())->block(['id' => (string)$second]);
         $this->assertSame(422, http_response_code());
-        $this->assertSame(1, User::countActiveOwners());
+        $this->assertSame(1, User::countActiveSuperadmins());
     }
 
     public function testBlockInvalidatesSessionsAndTokens(): void
@@ -226,7 +226,7 @@ final class UsersControllerTest extends AuthTestCase
     public function testGuardOwnerRoleAndCsrf(): void
     {
         $this->loginAs('editor');
-        $h = Guard::wrap(static fn() => 'ok', 'owner');
+        $h = Guard::wrap(static fn() => 'ok', 'users');
         try {
             $h([]);
             $this->fail('403');
@@ -249,7 +249,7 @@ final class UsersControllerTest extends AuthTestCase
     public function testGuardGuestRedirects(): void
     {
         $_SERVER['REQUEST_URI'] = '/admin/users?x=1';
-        $r = $this->redirectOf(fn() => Guard::wrap(static fn() => 'ok', 'owner')([]));
+        $r = $this->redirectOf(fn() => Guard::wrap(static fn() => 'ok', 'users')([]));
         $this->assertSame('/admin/login?next=' . rawurlencode('/admin/users?x=1'), $r->url);
         $this->nextRequest();
         $_SERVER['REQUEST_METHOD'] = 'POST';

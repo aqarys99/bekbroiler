@@ -200,7 +200,7 @@ final class NewsGalleryTzTest extends AuthTestCase
         foreach ($r->routes() as $route) {
             if (str_contains($route['pattern'], '/admin/news/rubrics') || str_contains($route['pattern'], '/admin/gallery/order')) {
                 $seen++;
-                $this->assertSame('editor', Guard::roleOf($route['handler']), $route['pattern']);
+                $this->assertContains(Guard::sectionOf($route['handler']), ['news', 'gallery'], $route['pattern']);
             }
         }
         $this->assertSame(5, $seen);

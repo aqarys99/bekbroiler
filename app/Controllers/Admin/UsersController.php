@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Flash;
 use App\Core\HttpException;
+use App\Core\Permissions;
 use App\Core\UserValidator;
 use App\Models\User;
 
@@ -15,14 +16,14 @@ final class UsersController extends BaseController
 {
     public function index(array $params = []): string
     {
-        $this->freshOwner($this->currentUser());
+        $this->freshActor($this->currentUser());
         return $this->renderIndex(200, null);
     }
 
     public function create(array $params = []): string
     {
-        $this->freshOwner($this->currentUser());
-        return $this->renderForm(200, null, ['name' => '', 'login' => '', 'role' => 'editor'], []);
+        $this->freshActor($this->currentUser());
+        return $this->renderForm(200, null, ['name' => '', 'login' => '', 'email' => '', 'role' => 'editor'], []);
     }
 
     public function store(array $params = []): string
@@ -30,11 +31,13 @@ final class UsersController extends BaseController
         $me = $this->currentUser();
         $name = UserValidator::cleanName($_POST['name'] ?? '');
         $login = UserValidator::cleanLogin($_POST['login'] ?? '');
+        $email = UserValidator::cleanEmail($_POST['email'] ?? '');
         $role = self::post('role');
         $password = self::post('password');
-        $old = ['name' => $name, 'login' => $login, 'role' => $role];
+        $old = ['name' => $name, 'login' => $login, 'email' => $email, 'role' => $role];
+        $this->assertCanAssign($me, $role);
 
-        $errors = $this->validate($name, $login, $role, null);
+        $errors = $this->validate($name, $login, $role, null, $email);
         if ($err = UserValidator::passwordError($password)) {
             $errors['password'] = $err;
         }
@@ -42,9 +45,10 @@ final class UsersController extends BaseController
             return $this->renderForm(422, null, $old, $errors);
         }
         try {
-            $id = (int)Database::immediate(function () use ($name, $login, $password, $role, $me): int {
-                $me = $this->freshOwner($me);
-                $id = User::create($name, $login, $password, $role);
+            $id = (int)Database::immediate(function () use ($name, $login, $password, $role, $email, $me): int {
+                $me = $this->freshActor($me);
+                $this->assertCanAssign($me, $role);
+                $id = User::create($name, $login, $password, $role, $email);
                 Audit::log((int)$me['id'], 'create', 'user', $id);
                 return $id;
             });
@@ -57,48 +61,51 @@ final class UsersController extends BaseController
 
     public function edit(array $params): string
     {
-        $this->freshOwner($this->currentUser());
-        $target = $this->target($params);
-        return $this->renderForm(200, $target, ['name' => $target['name'], 'login' => $target['login'], 'role' => $target['role']], []);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
+        return $this->renderForm(200, $target, ['name' => $target['name'], 'login' => $target['login'], 'email' => (string)($target['email'] ?? ''), 'role' => $target['role']], []);
     }
 
     public function update(array $params): string
     {
-        $me = $this->currentUser();
-        $target = $this->target($params);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
         $id = (int)$target['id'];
         $name = UserValidator::cleanName($_POST['name'] ?? '');
         $login = UserValidator::cleanLogin($_POST['login'] ?? '');
+        $email = UserValidator::cleanEmail($_POST['email'] ?? '');
         $role = array_key_exists('role', $_POST) ? self::post('role') : (string)$target['role'];
-        $old = ['name' => $name, 'login' => $login, 'role' => $role];
+        $old = ['name' => $name, 'login' => $login, 'email' => $email, 'role' => $role];
+        if ($role !== $target['role']) {
+            $this->assertCanAssign($me, $role);
+        }
 
-        $errors = $this->validate($name, $login, $role, $id);
+        $errors = $this->validate($name, $login, $role, $id, $email);
         if ($errors) {
             return $this->renderForm(422, $target, $old, $errors);
         }
 
         $general = null;
         try {
-            Database::immediate(function () use ($id, $me, $name, $login, $role, &$general): void {
-                $me = $this->freshOwner($me);
-                $cur = User::find($id);
-                if ($cur === null) {
-                    throw new HttpException(404);
-                }
+            Database::immediate(function () use ($id, $me, $name, $login, $role, $email, &$general): void {
+                $me = $this->freshActor($me);
+                $cur = $this->target(['id' => $id], $me);
                 $roleChanged = $role !== $cur['role'];
-                if ($roleChanged && $cur['role'] === 'owner' && $role === 'editor') {
+                if ($roleChanged) {
+                    $this->assertCanAssign($me, $role);
                     if ($id === (int)$me['id']) {
                         $general = 'users.error.self_role';
                         return;
                     }
-                    if ((int)$cur['is_active'] === 1 && User::countActiveOwners() <= 1) {
-                        $general = 'users.error.last_owner';
+                    if ($cur['role'] === Permissions::SUPERADMIN && (int)$cur['is_active'] === 1 && User::countActiveSuperadmins() <= 1) {
+                        $general = 'users.error.last_superadmin';
                         return;
                     }
                 }
-                $dataChanged = $name !== $cur['name'] || $login !== mb_strtolower((string)$cur['login']);
+                $dataChanged = $name !== $cur['name'] || $login !== mb_strtolower((string)$cur['login'])
+                    || $email !== (string)($cur['email'] ?? '');
                 if ($dataChanged || $roleChanged) {
-                    User::update($id, $name, $login, $role);
+                    User::update($id, $name, $login, $role, $email);
                 }
                 if ($dataChanged) {
                     Audit::log((int)$me['id'], 'update', 'user', $id);
@@ -119,18 +126,15 @@ final class UsersController extends BaseController
 
     public function block(array $params): string
     {
-        $me = $this->currentUser();
-        $target = $this->target($params);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
         $id = (int)$target['id'];
         $error = null;
         $done = false;
         try {
         Database::immediate(function () use ($id, $me, &$error, &$done): void {
-            $me = $this->freshOwner($me);
-            $cur = User::find($id);
-            if ($cur === null) {
-                throw new HttpException(404);
-            }
+            $me = $this->freshActor($me);
+            $cur = $this->target(['id' => $id], $me);
             if ($id === (int)$me['id']) {
                 $error = 'users.error.self_block';
                 return;
@@ -138,8 +142,8 @@ final class UsersController extends BaseController
             if ((int)$cur['is_active'] === 0) {
                 return;
             }
-            if ($cur['role'] === 'owner' && User::countActiveOwners() <= 1) {
-                $error = 'users.error.last_owner';
+            if ($cur['role'] === Permissions::SUPERADMIN && User::countActiveSuperadmins() <= 1) {
+                $error = 'users.error.last_superadmin';
                 return;
             }
             User::setActive($id, false);
@@ -161,15 +165,15 @@ final class UsersController extends BaseController
 
     public function unblock(array $params): string
     {
-        $me = $this->currentUser();
-        $target = $this->target($params);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
         $id = (int)$target['id'];
         $done = false;
         try {
             Database::immediate(function () use ($id, $me, &$done): void {
-                $me = $this->freshOwner($me);
-                $cur = User::find($id);
-                if ($cur !== null && (int)$cur['is_active'] === 0) {
+                $me = $this->freshActor($me);
+                $cur = $this->target(['id' => $id], $me);
+                if ((int)$cur['is_active'] === 0) {
                     User::setActive($id, true);
                     Audit::log((int)$me['id'], 'unblock', 'user', $id);
                     $done = true;
@@ -186,8 +190,8 @@ final class UsersController extends BaseController
 
     public function passwordForm(array $params): string
     {
-        $me = $this->freshOwner($this->currentUser());
-        $target = $this->target($params);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
         if ((int)$target['id'] === (int)$me['id']) {
             redirect(admin_url('/profile'));
         }
@@ -196,8 +200,8 @@ final class UsersController extends BaseController
 
     public function resetPassword(array $params): string
     {
-        $me = $this->currentUser();
-        $target = $this->target($params);
+        $me = $this->freshActor($this->currentUser());
+        $target = $this->target($params, $me);
         $id = (int)$target['id'];
         if ($id === (int)$me['id']) {
             throw new HttpException(403);
@@ -208,7 +212,8 @@ final class UsersController extends BaseController
         }
         try {
             Database::immediate(function () use ($id, $me, $password): void {
-                $me = $this->freshOwner($me);
+                $me = $this->freshActor($me);
+                $this->target(['id' => $id], $me);
                 User::setPassword($id, $password);
                 Auth::bumpVersion($id);
                 Audit::log((int)$me['id'], 'password_reset', 'user', $id);
@@ -221,10 +226,10 @@ final class UsersController extends BaseController
     }
 
     /** Роль и активность актора перечитываются под блокировкой записи (сессия могла устареть). */
-    private function freshOwner(array $me): array
+    private function freshActor(array $me): array
     {
         $cur = User::find((int)$me['id']);
-        if ($cur === null || $cur['role'] !== 'owner' || (int)$cur['is_active'] !== 1) {
+        if ($cur === null || !Permissions::can($cur, 'users', 'edit') || (int)$cur['is_active'] !== 1) {
             throw new HttpException(403);
         }
         return $cur;
@@ -245,17 +250,29 @@ final class UsersController extends BaseController
         throw $e;
     }
 
-    private function target(array $params): array
+    /** Пользователь из адреса; если передан актор — ещё и проверка, что он вправе им управлять (иначе 403). */
+    private function target(array $params, ?array $actor = null): array
     {
         $target = User::find((int)($params['id'] ?? 0));
         if ($target === null) {
             throw new HttpException(404);
         }
+        if ($actor !== null && !Permissions::canManage($actor, (string)$target['role'])) {
+            throw new HttpException(403);
+        }
         return $target;
     }
 
+    /** Нельзя назначить роль, которой нет в списке доступных актору (попытка повышения прав). */
+    private function assertCanAssign(array $actor, string $role): void
+    {
+        if (!in_array($role, Permissions::assignableRoles($actor), true) && UserValidator::roleError($role) === null) {
+            throw new HttpException(403);
+        }
+    }
+
     /** @return array<string,string> */
-    private function validate(string $name, string $login, string $role, ?int $exceptId): array
+    private function validate(string $name, string $login, string $role, ?int $exceptId, string $email = ''): array
     {
         $errors = [];
         if ($e = UserValidator::nameError($name)) {
@@ -263,6 +280,9 @@ final class UsersController extends BaseController
         }
         if ($e = UserValidator::loginError($login, $exceptId)) {
             $errors['login'] = $e;
+        }
+        if ($e = UserValidator::emailError($email, $exceptId)) {
+            $errors['email'] = $e;
         }
         if ($e = UserValidator::roleError($role)) {
             $errors['role'] = $e;
@@ -276,6 +296,7 @@ final class UsersController extends BaseController
         $users = [];
         foreach (User::all() as $u) {
             $u['is_self'] = (int)$u['id'] === (int)$me['id'];
+            $u['can_manage'] = Permissions::canManage($me, (string)$u['role']);
             $u['last_login_fmt'] = self::formatDate($u['last_login_at']);
             $users[] = $u;
         }
@@ -289,11 +310,11 @@ final class UsersController extends BaseController
     {
         $me = $this->currentUser();
         $locked = null;
-        if ($target !== null && $target['role'] === 'owner') {
+        if ($target !== null) {
             if ((int)$target['id'] === (int)$me['id']) {
                 $locked = 'self';
-            } elseif ((int)$target['is_active'] === 1 && User::countActiveOwners() <= 1) {
-                $locked = 'last_owner';
+            } elseif ($target['role'] === Permissions::SUPERADMIN && (int)$target['is_active'] === 1 && User::countActiveSuperadmins() <= 1) {
+                $locked = 'last_superadmin';
             }
         }
         $leaf = $target === null ? t('users.new.title') : t('users.edit.title');
@@ -307,6 +328,7 @@ final class UsersController extends BaseController
             'errors'       => $errors,
             'generalError' => $generalError,
             'roleLocked'   => $locked,
+            'roles'        => Permissions::assignableRoles($me),
             'formAction'   => $target === null ? admin_url('/users') : admin_url('/users/' . (int)$target['id']),
         ], $status);
     }

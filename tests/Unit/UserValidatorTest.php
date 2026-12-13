@@ -31,7 +31,7 @@ final class UserValidatorTest extends TestCase
     public function testLoginUniqueCaseInsensitiveAndSelfExcluded(): void
     {
         $this->freshDatabase();
-        $id = User::create('Тест', 'owner', 'Owner-pass-2026', 'owner');
+        $id = User::create('Тест', 'owner', 'Owner-pass-2026', 'superadmin');
         $this->assertSame('validation.login.taken', UserValidator::loginError('owner'));
         $this->assertSame('validation.login.taken', UserValidator::loginError(UserValidator::cleanLogin('OWNER')));
         $this->assertNull(UserValidator::loginError('owner', $id));
@@ -49,9 +49,10 @@ final class UserValidatorTest extends TestCase
 
     public function testRole(): void
     {
-        $this->assertNull(UserValidator::roleError('owner'));
+        $this->assertNull(UserValidator::roleError('superadmin'));
+        $this->assertNull(UserValidator::roleError('admin'));
         $this->assertNull(UserValidator::roleError('editor'));
-        $this->assertSame('validation.role.invalid', UserValidator::roleError('admin'));
+        $this->assertSame('validation.role.invalid', UserValidator::roleError('owner'));
         $this->assertSame('validation.role.invalid', UserValidator::roleError(null));
     }
 }

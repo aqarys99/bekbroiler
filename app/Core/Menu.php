@@ -17,7 +17,7 @@ final class Menu
         foreach ($definition as $group) {
             $items = [];
             foreach ($group['items'] as $item) {
-                if ($item['role'] === 'owner' && ($user['role'] ?? '') !== 'owner') {
+                if (!Permissions::can($user, (string)($item['section'] ?? '*'), 'view')) {
                     continue;
                 }
                 $p = (string)$item['url'];
