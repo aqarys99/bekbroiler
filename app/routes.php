@@ -10,6 +10,8 @@ use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\DocumentsController;
 use App\Controllers\Admin\GalleryController;
 use App\Controllers\Admin\GroupsController;
+use App\Controllers\Admin\HomeController;
+use App\Controllers\Admin\HomeSlidesController;
 use App\Controllers\Admin\MediaController;
 use App\Controllers\Admin\MenusController;
 use App\Controllers\Admin\TranslationsController;
@@ -151,6 +153,27 @@ return static function (Router $r): void {
     $r->post($a . '/staff/{id:\d+}/publish', Guard::wrap([StaffController::class, 'publish']));
     $r->post($a . '/staff/{id:\d+}/move', Guard::wrap([StaffController::class, 'move']));
     $r->post($a . '/staff/{id:\d+}/delete', Guard::wrap([StaffController::class, 'delete']));
+
+    $r->get($a . '/home', Guard::wrap([HomeController::class, 'index'], 'owner'));
+    $r->post($a . '/home/order', Guard::wrap([HomeController::class, 'order'], 'owner'));
+    $r->get($a . '/home/greeting', Guard::wrap([HomeController::class, 'greeting'], 'owner'));
+    $r->post($a . '/home/greeting', Guard::wrap([HomeController::class, 'saveGreeting'], 'owner'));
+    $r->get($a . '/home/about', Guard::wrap([HomeController::class, 'about'], 'owner'));
+    $r->post($a . '/home/about', Guard::wrap([HomeController::class, 'saveAbout'], 'owner'));
+    $r->get($a . '/home/news', Guard::wrap([HomeController::class, 'news'], 'owner'));
+    $r->post($a . '/home/news', Guard::wrap([HomeController::class, 'saveNews'], 'owner'));
+    $r->get($a . '/home/links', Guard::wrap([HomeController::class, 'links'], 'owner'));
+    $r->post($a . '/home/links', Guard::wrap([HomeController::class, 'saveLinks'], 'owner'));
+    $r->post($a . '/home/{key:[a-z]+}/toggle', Guard::wrap([HomeController::class, 'toggle'], 'owner'));
+    $r->post($a . '/home/{key:[a-z]+}/move', Guard::wrap([HomeController::class, 'move'], 'owner'));
+    $r->get($a . '/home/slides', Guard::wrap([HomeSlidesController::class, 'index'], 'owner'));
+    $r->get($a . '/home/slides/new', Guard::wrap([HomeSlidesController::class, 'create'], 'owner'));
+    $r->post($a . '/home/slides', Guard::wrap([HomeSlidesController::class, 'store'], 'owner'));
+    $r->get($a . '/home/slides/{id:\d+}', Guard::wrap([HomeSlidesController::class, 'edit'], 'owner'));
+    $r->post($a . '/home/slides/{id:\d+}', Guard::wrap([HomeSlidesController::class, 'update'], 'owner'));
+    $r->post($a . '/home/slides/{id:\d+}/publish', Guard::wrap([HomeSlidesController::class, 'publish'], 'owner'));
+    $r->post($a . '/home/slides/{id:\d+}/move', Guard::wrap([HomeSlidesController::class, 'move'], 'owner'));
+    $r->post($a . '/home/slides/{id:\d+}/delete', Guard::wrap([HomeSlidesController::class, 'delete'], 'owner'));
 
     $r->get($a . '/groups', Guard::wrap([GroupsController::class, 'index']));
     $r->get($a . '/groups/new', Guard::wrap([GroupsController::class, 'create']));

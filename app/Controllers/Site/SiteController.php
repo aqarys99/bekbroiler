@@ -81,7 +81,8 @@ final class SiteController
 
     protected function home(array $p): string
     {
-        $news = News::published(1, 3)['items'];
+        $home = \App\Models\HomePage::forSite();
+        $news = News::published(1, $home['news_count'])['items'];
         $staff = Staff::published();
         $groups = Group::published();
         $hero = ($id = (int)setting('hero_media_id', 0)) > 0 ? Media::find($id) : null;
@@ -103,12 +104,13 @@ final class SiteController
             ['n' => count($staff), 'label' => tt('stats.staff')],
         ], static fn(array $s): bool => $s['n'] > 0);
         $about = Page::published('o-nas');
-        $ogImage = $hero !== null ? media_url($hero, 'large', 'jpg') : '';
+        $first = $home['slides'][0]['photo'] ?? null;
+        $ogImage = $first !== null ? media_url($first, 'large', 'jpg') : ($hero !== null ? media_url($hero, 'large', 'jpg') : '');
         return $this->page('home', [
             'hero' => $hero, 'stats' => $stats, 'news' => $news,
             'staff' => array_slice($staff, 0, 4), 'groups' => array_slice($groups, 0, 4),
             'about' => $about, 'aboutBody' => $about !== null ? News::renderBody(loc($about, 'body'), 'large', tt('news.video_missing')) : '',
-            'info' => $this->info(),
+            'info' => $this->info(), 'home' => $home,
         ], [
             'key' => 'home', 'path' => '/', 'title' => '',
             'description' => tt('home.description', ['name' => $this->siteName()]),

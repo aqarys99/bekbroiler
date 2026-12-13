@@ -15,6 +15,7 @@ use App\Site\Theme;
 
 require_once Theme::find('_helpers');
 
+$home = $home ?? \App\Models\HomePage::forSite();
 $flags = $site['flags'];
 $name = (string)$site['name'];
 $founded = (int)setting('founded_year', 0);
@@ -46,10 +47,27 @@ $numbers = array_values(array_filter([
     ['n' => count($allStaff), 'label' => tt('stats.staff')],
     ['n' => $founded, 'label' => tt('stats.founded')],
 ], static fn(array $s): bool => $s['n'] > 0));
+// цифры и текст блока «Коротко о садике» из админки (если заданы) заменяют расчётные
+if ($home['numbers']) {
+    $numbers = array_map(static fn(array $r): array => ['n' => (string)$r['value'], 'label' => loc($r, 'label', null, false)], $home['numbers']);
+}
+$aboutText = loc($home['about'], 'text', null, false);
 
-// слово руководителя: начало страницы «о нас» (до ~480 знаков, по границе предложения)
+// слово руководителя: из блока «Приветствие заведующей»; если он не заполнен — начало страницы «о нас»
 $greet = '';
-if ($about !== null) {
+$greetHtml = '';
+$greetPhoto = null;
+$greetMore = '';
+$greetRole = tt('home.director_role');
+if ($home['greeting'] !== null) {
+    $gr = $home['greeting'];
+    $greetHtml = \App\Models\News::renderBody(loc($gr, 'body', null, false), 'large', null);
+    $greetPhoto = $gr['photo'] ?? null;
+    $director = loc($gr, 'name', null, false) ?: $director;
+    $greetRole = loc($gr, 'role', null, false) ?: $greetRole;
+    $u = (string)$gr['more_url'];
+    $greetMore = $u === '' ? '' : (str_starts_with($u, '/') ? surl($u) : $u);
+} elseif ($about !== null) {
     $plain = trim((string)preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($aboutBody), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     if (mb_strlen($plain) > 480) {
         $cut = mb_substr($plain, 0, 480);
@@ -59,14 +77,14 @@ if ($about !== null) {
     $greet = $plain;
 }
 
-// быстрые карточки
+// быстрые ссылки: список из админки
 $quick = [];
-if ($attLink !== '') { $quick[] = [$attLink, 'file', tt('att.eyebrow'), tt('home.quick_att')]; }
-if ($flags['staff']) { $quick[] = [surl('/pedagogi'), 'users', tt('home.quick_staff_title'), tt('home.quick_staff')]; }
-if ($flags['groups']) { $quick[] = [surl('/gruppy'), 'smile', tt('nav.groups'), tt('home.quick_groups')]; }
-if ($flags['news']) { $quick[] = [surl('/novosti'), 'news', tt('nav.news'), tt('home.quick_news')]; }
-if ($flags['gallery']) { $quick[] = [surl('/fotogalereya'), 'camera', tt('nav.gallery'), tt('home.quick_gallery')]; }
-$quick = array_slice($quick, 0, 4);
+foreach ($home['links'] as $ln) {
+    $u = (string)$ln['url'];
+    $quick[] = [str_starts_with($u, '/') ? surl($u) : $u, (string)$ln['icon'], loc($ln, 'title', null, false), ''];
+}
+$slides = $home['slides'];
+$blk = [];
 
 // документ для показа в блоке аттестации
 $featured = null;
@@ -97,6 +115,36 @@ $socials = atm_socials();
 $hasContacts = $address !== '' || $phones || $email !== '' || $socials || $map !== '';
 $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '(max-width: 900px) 90vw, 520px']) : '';
 ?>
+<?php ob_start(); ?>
+<?php if ($slides): ?>
+<?php $slideTotal = count($slides); ?>
+<section class="at-slider" data-at-slider data-interval="6000" aria-roledescription="carousel" aria-label="<?= e(tt('slider.label')) ?>" data-testid="home-slider">
+  <h1 class="at-sr" data-testid="home-title"><?= e($name) ?></h1>
+  <div class="at-slider__track" aria-live="off">
+    <?php foreach ($slides as $si => $sl): $btn = loc($sl, 'btn_text', null, false); $bu = (string)$sl['btn_url']; ?>
+    <div class="at-slide<?= $si === 0 ? ' is-active' : '' ?>" role="group" aria-roledescription="slide" aria-label="<?= e(tt('slider.n_of', ['n' => $si + 1, 'total' => $slideTotal])) ?>" data-testid="home-slide">
+      <?= media_picture($sl['photo'], 'large', ['alt' => '', 'loading' => $si === 0 ? 'eager' : 'lazy', 'sizes' => '100vw'] + ($si === 0 ? ['fetchpriority' => 'high'] : [])) ?>
+      <div class="at-slide__shade" aria-hidden="true"></div>
+      <div class="at-wrap at-slide__cap">
+        <h2 class="at-slide__title" data-testid="home-slide-title"><?= e(loc($sl, 'title')) ?></h2>
+        <?php if (loc($sl, 'subtitle', null, false) !== ''): ?><p class="at-slide__sub" data-testid="home-slide-subtitle"><?= e(loc($sl, 'subtitle', null, false)) ?></p><?php endif; ?>
+        <?php if ($btn !== '' && $bu !== ''): ?><a class="at-btn at-btn--accent" href="<?= e(str_starts_with($bu, '/') ? surl($bu) : $bu) ?>" data-testid="home-slide-btn"><?= e($btn) ?></a><?php endif; ?>
+      </div>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php if ($slideTotal > 1): ?>
+  <div class="at-slider__ctl">
+    <button type="button" class="at-slider__btn" data-slider="prev" aria-label="<?= e(tt('slider.prev')) ?>" data-testid="home-slider-prev"><?= atm_icon('back', 22) ?></button>
+    <button type="button" class="at-slider__btn" data-slider="pause" aria-label="<?= e(tt('slider.pause')) ?>" data-label-pause="<?= e(tt('slider.pause')) ?>" data-label-play="<?= e(tt('slider.play')) ?>" data-testid="home-slider-pause"><span data-icon="pause">❚❚</span><span data-icon="play" hidden>▶</span></button>
+    <button type="button" class="at-slider__btn" data-slider="next" aria-label="<?= e(tt('slider.next')) ?>" data-testid="home-slider-next"><?= atm_icon('arrow', 22) ?></button>
+  </div>
+  <div class="at-slider__dots" data-testid="home-slider-dots">
+    <?php foreach ($slides as $si => $sl): ?><button type="button" class="at-slider__dot<?= $si === 0 ? ' is-active' : '' ?>" data-dot="<?= $si ?>" aria-label="<?= e(tt('slider.go', ['n' => $si + 1])) ?>"<?= $si === 0 ? ' aria-current="true"' : '' ?> data-testid="home-slider-dot"></button><?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</section>
+<?php else: ?>
 <div class="at-hero">
   <span class="at-deco at-deco--a" aria-hidden="true"></span><span class="at-deco at-deco--b" aria-hidden="true"></span><span class="at-deco at-deco--c" aria-hidden="true"></span>
   <div class="at-wrap at-hero__in">
@@ -122,36 +170,48 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
     </div>
   </div>
 </div>
+<?php endif; ?>
+<?php $blk['slider'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($quick): ?>
-<div class="at-wrap at-quick" data-testid="home-quick-list">
+<?php $quickFlat = $slides || ($home['order'][array_search('links', $home['order'], true) - 1] ?? '') !== 'slider'; ?>
+<div class="at-wrap at-quick<?= $quickFlat ? ' at-quick--flat' : '' ?>" data-testid="home-quick-list">
   <?php foreach ($quick as $i => [$href, $ico, $label, $text]): [$bg, $fg] = atm_tint($i); ?>
     <a class="at-qcard" href="<?= e($href) ?>" data-testid="home-quick">
       <span class="at-qcard__ico" style="background:<?= e($bg) ?>;color:<?= e($fg) ?>"><?= atm_icon($ico, 26) ?></span>
       <b><?= e($label) ?></b>
-      <small><?= e($text) ?></small>
+      <?php if ($text !== ''): ?><small><?= e($text) ?></small><?php endif; ?>
     </a>
   <?php endforeach; ?>
 </div>
 <?php endif; ?>
+<?php $blk['links'] = ob_get_clean(); ?>
 
-<?php if ($greet !== '' || $director !== ''): ?>
+<?php ob_start(); ?>
+<?php if ($greet !== '' || $greetHtml !== '' || $director !== ''): ?>
 <div class="at-wrap at-greet" data-testid="home-greeting">
-  <div class="at-greet__art" aria-hidden="true"><span><?= atm_icon('smile', 72) ?></span></div>
+  <div class="at-greet__art"<?= $greetPhoto === null ? ' aria-hidden="true"' : '' ?>>
+    <?php if ($greetPhoto !== null): ?><span class="at-greet__photo" data-testid="home-greeting-photo"><?= media_picture($greetPhoto, 'large', ['alt' => $director, 'sizes' => '(max-width: 900px) 90vw, 440px']) ?></span>
+    <?php else: ?><span><?= atm_icon('smile', 72) ?></span><?php endif; ?>
+  </div>
   <div class="at-greet__text">
     <span class="at-eyebrow"><?= e(tt('home.greet_eyebrow')) ?></span>
     <h2><?= e(tt('home.greet_title')) ?></h2>
-    <?php if ($greet !== ''): ?><p><?= e($greet) ?></p><?php endif; ?>
+    <?php if ($greetHtml !== ''): ?><div class="at-prose at-greet__body" data-testid="home-greeting-text"><?= $greetHtml ?></div><?php elseif ($greet !== ''): ?><p><?= e($greet) ?></p><?php endif; ?>
     <?php if ($director !== ''): ?>
-    <div class="at-sign"><i></i><span><b data-testid="home-director"><?= e($director) ?></b><small><?= e(tt('home.director_role')) ?></small></span></div>
+    <div class="at-sign"><i></i><span><b data-testid="home-director"><?= e($director) ?></b><small><?= e($greetRole) ?></small></span></div>
     <?php endif; ?>
-    <?php if ($aboutLink !== ''): ?><a class="at-btn at-btn--navy" href="<?= e($aboutLink) ?>" data-testid="home-greet-more"><?= e(tt('home.greet_more')) ?></a><?php endif; ?>
+    <?php if ($home['greeting'] !== null ? $greetMore !== '' : $aboutLink !== ''): ?><a class="at-btn at-btn--navy" href="<?= e($home['greeting'] !== null ? $greetMore : $aboutLink) ?>" data-testid="home-greet-more"><?= e(tt('home.greet_more')) ?></a><?php endif; ?>
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['greeting'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($numbers || $achievements): ?>
 <div class="at-wrap at-numbers">
+  <?php if ($aboutText !== ''): ?><p class="at-numbers__text" data-testid="home-about-text"><?= e($aboutText) ?></p><?php endif; ?>
   <?php if ($numbers): ?>
   <div class="at-numbers__band" data-testid="home-stats">
     <?php foreach ($numbers as $st): ?><div><b><?= e($st['n']) ?></b><span><?= e($st['label']) ?></span></div><?php endforeach; ?>
@@ -164,7 +224,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   <?php endif; ?>
 </div>
 <?php endif; ?>
+<?php $blk['about'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($groups): ?>
 <div class="at-wrap at-sec" id="groups">
   <div class="at-sec__head at-sec__head--center"><span class="at-eyebrow"><?= e(tt('groups.eyebrow')) ?></span><h2><?= e(tt('groups.title')) ?></h2></div>
@@ -174,7 +236,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   <p class="at-more at-more--center"><a class="at-link" href="<?= e(surl('/gruppy')) ?>"><?= e(tt('groups.all')) ?> →</a></p>
 </div>
 <?php endif; ?>
+<?php $blk['groups'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($attPages): ?>
 <div class="at-att" id="attestation" data-testid="home-attestation">
   <div class="at-wrap at-att__in">
@@ -204,7 +268,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['attestation'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($staff): ?>
 <div class="at-wrap at-sec" id="teachers">
   <div class="at-sec__head at-sec__head--row">
@@ -216,7 +282,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['staff'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($news): ?>
 <div class="at-wrap at-sec" id="news">
   <div class="at-sec__head at-sec__head--row">
@@ -228,7 +296,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['news'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($albums): ?>
 <div class="at-wrap at-sec" id="gallery">
   <div class="at-sec__head at-sec__head--row">
@@ -240,7 +310,9 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['albums'] = ob_get_clean(); ?>
 
+<?php ob_start(); ?>
 <?php if ($hasContacts): ?>
 <div class="at-wrap at-sec at-sec--last" id="contacts" data-testid="home-contacts">
   <div class="at-sec__head"><span class="at-eyebrow"><?= e(tt('contacts.eyebrow')) ?></span><h2><?= e(tt('contacts.title')) ?></h2></div>
@@ -260,3 +332,6 @@ $heroPic = $hero !== null ? media_picture($hero, 'large', ['alt' => $name, 'load
   </div>
 </div>
 <?php endif; ?>
+<?php $blk['contacts'] = ob_get_clean(); ?>
+
+<?php foreach ($home['order'] as $blockKey) { echo $blk[$blockKey] ?? ''; } ?>

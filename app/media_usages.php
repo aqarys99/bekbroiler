@@ -10,6 +10,7 @@ $providers = [
     \App\Media\VideoUsageProvider::class,
     \App\Media\SectionsUsageProvider::class,
     \App\Media\SettingsUsageProvider::class,
+    \App\Media\HomeUsageProvider::class,
 ];
 
 if (getenv('APP_ENV') === 'testing') {

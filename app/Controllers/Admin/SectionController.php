@@ -16,6 +16,13 @@ abstract class SectionController extends BaseController
     protected const KEY = '';
     protected const MODEL = '';
     protected const HAS_PUBLISH = true;
+    /** Адрес раздела в админке, если он не совпадает с KEY (например, home/slides). */
+    protected const URL = '';
+
+    protected function base(): string
+    {
+        return admin_url('/' . (static::URL !== '' ? static::URL : static::KEY));
+    }
 
     /** Доп. данные для шаблона формы/списка. */
     protected function extras(?array $row, bool $form = true): array
@@ -54,7 +61,7 @@ abstract class SectionController extends BaseController
         $k = static::KEY;
         return $this->page($k . '/index', t($k . '.title'), [
             $this->home(), ['label' => t($k . '.title'), 'url' => null],
-        ], ['rows' => $this->listRows(), 'base' => admin_url('/' . $k)] + $this->extras(null, false));
+        ], ['rows' => $this->listRows(), 'base' => $this->base()] + $this->extras(null, false));
     }
 
     public function create(array $params = []): string
@@ -79,7 +86,7 @@ abstract class SectionController extends BaseController
         $this->afterSave($id, $prep);
         Audit::log((int)$this->currentUser()['id'], static::KEY . '.create', static::KEY, $id);
         Flash::set('success', 'sections.flash.created');
-        redirect(admin_url('/' . static::KEY));
+        redirect($this->base());
     }
 
     public function update(array $params): string
@@ -94,7 +101,7 @@ abstract class SectionController extends BaseController
         $this->afterSave((int)$row['id'], $prep);
         Audit::log((int)$this->currentUser()['id'], static::KEY . '.update', static::KEY, (int)$row['id']);
         Flash::set('success', 'sections.flash.saved');
-        redirect(admin_url('/' . static::KEY));
+        redirect($this->base());
     }
 
     public function publish(array $params): string
@@ -105,7 +112,7 @@ abstract class SectionController extends BaseController
         $m::setPublished((int)$row['id'], $on);
         Audit::log((int)$this->currentUser()['id'], static::KEY . ($on ? '.publish' : '.unpublish'), static::KEY, (int)$row['id']);
         Flash::set('success', $on ? 'sections.flash.shown' : 'sections.flash.hidden');
-        redirect(admin_url('/' . static::KEY));
+        redirect($this->base());
     }
 
     public function move(array $params): string
@@ -116,7 +123,7 @@ abstract class SectionController extends BaseController
             Audit::log((int)$this->currentUser()['id'], static::KEY . '.move', static::KEY, (int)$row['id']);
             Flash::set('success', 'sections.flash.moved');
         }
-        redirect(admin_url('/' . static::KEY));
+        redirect($this->base());
     }
 
     public function delete(array $params): string
@@ -128,7 +135,7 @@ abstract class SectionController extends BaseController
         }
         Audit::log((int)$this->currentUser()['id'], static::KEY . '.delete', static::KEY, (int)$row['id']);
         Flash::set('success', 'sections.flash.deleted');
-        redirect(admin_url('/' . static::KEY));
+        redirect($this->base());
     }
 
     // ------------------------------------------------------------------ служебное
@@ -139,9 +146,9 @@ abstract class SectionController extends BaseController
         $label = $row === null ? t($k . '.new') : $this->title($row);
         return $this->page($k . '/form', $label, [
             $this->home(),
-            ['label' => t($k . '.title'), 'url' => admin_url('/' . $k)],
+            ['label' => t($k . '.title'), 'url' => $this->base()],
             ['label' => $label, 'url' => null],
-        ], ['row' => $row, 'old' => $old, 'errors' => $errors, 'base' => admin_url('/' . $k)] + $this->extras($row), $status);
+        ], ['row' => $row, 'old' => $old, 'errors' => $errors, 'base' => $this->base()] + $this->extras($row), $status);
     }
 
     /** Введённые значения для повторного показа формы. */

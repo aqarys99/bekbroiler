@@ -668,3 +668,15 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .att-actions{margin-top:20px}
 .att-rows.is-busy{opacity:.85}
 @media (max-width:599px){.att-pick{flex:1 1 100%}.att-row__title{flex:1 1 100%}}
+
+/* Главная страница сайта: блоки и строки настроек */
+.home-row { cursor: default; }
+.home-row--off .video-row__title { color: var(--muted); }
+.home-row.is-dragging { opacity: .45; }
+.home-row__grip { display: inline-flex; align-items: center; color: var(--muted); cursor: grab; padding: 0 4px; }
+.hrow { display: grid; gap: 8px; align-items: center; margin-bottom: 8px; }
+.hrow--num { grid-template-columns: 110px 1fr 1fr auto; }
+.hrow--link { grid-template-columns: 1fr 1fr 1fr 150px auto; }
+@media (max-width: 760px) {
+  .hrow--num, .hrow--link { grid-template-columns: 1fr; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+}
