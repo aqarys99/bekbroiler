@@ -44,7 +44,9 @@ return static function (Router $r): void {
             => static fn(array $p = []) => (new SiteController($lang))->dispatch($action, $fixed + $p);
         $r->get($pre, $site('home'));
         $r->get($pre . '/pedagogi', $site('staff'));
+        $r->get($pre . '/pedagogi/{id:\d+}', $site('staffView'));
         $r->get($pre . '/gruppy', $site('groups'));
+        $r->get($pre . '/gruppy/{id:\d+}', $site('groupView'));
         $r->get($pre . '/novosti', $site('newsList'));
         $r->get($pre . '/novosti/{slug:[A-Za-z0-9_-]+}', $site('newsItem'));
         $r->get($pre . '/fotogalereya', $site('gallery'));
@@ -244,7 +246,7 @@ return static function (Router $r): void {
         $qs = (string)($_SERVER['QUERY_STRING'] ?? '');
         redirect(url('/ru' . '/' . ltrim($uri, '/') . ($qs !== '' ? '?' . $qs : '')), 301);
     };
-    foreach (['/pedagogi', '/gruppy', '/novosti', '/novosti/{slug:[A-Za-z0-9_-]+}', '/fotogalereya',
+    foreach (['/pedagogi', '/pedagogi/{id:\d+}', '/gruppy', '/gruppy/{id:\d+}', '/novosti', '/novosti/{slug:[A-Za-z0-9_-]+}', '/fotogalereya',
         '/fotogalereya/{slug:[A-Za-z0-9_-]+}', '/video', '/dokumenty', '/dokumenty/{id:\d+}', '/dostizheniya',
         '/otzyvy', '/kontakty', '/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}'] as $old) {
         $r->get($old, $legacy);

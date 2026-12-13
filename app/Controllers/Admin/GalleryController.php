@@ -22,7 +22,7 @@ final class GalleryController extends BaseController
 
     public function create(array $params = []): string
     {
-        return $this->renderNew(200, ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'event_date' => '', 'is_published' => 1], []);
+        return $this->renderNew(200, ['title' => '', 'title_kk' => '', 'description' => '', 'description_kk' => '', 'event_date' => '', 'group_id' => '', 'is_published' => 1], []);
     }
 
     public function store(array $params = []): string
@@ -194,6 +194,7 @@ final class GalleryController extends BaseController
             'old'      => $old ?? [
                 'title' => $album['title'], 'title_kk' => $album['title_kk'], 'description' => $album['description'],
                 'description_kk' => $album['description_kk'], 'event_date' => (string)($album['event_date'] ?? ''),
+                'group_id' => $album['group_id'] ?? '',
                 'is_published' => (int)$album['is_published'],
             ],
             'errors'   => $errors,
@@ -208,7 +209,7 @@ final class GalleryController extends BaseController
     private function oldValues(): array
     {
         $v = [];
-        foreach (['title', 'title_kk', 'description', 'description_kk', 'event_date'] as $k) {
+        foreach (['title', 'title_kk', 'description', 'description_kk', 'event_date', 'group_id'] as $k) {
             $v[$k] = self::post($k);
         }
         $v['is_published'] = !empty($_POST['is_published']) ? 1 : 0;

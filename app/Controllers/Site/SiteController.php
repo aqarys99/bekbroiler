@@ -43,7 +43,7 @@ final class SiteController
             redirect(Ctx::url($path, [], 'ru'), 302);
         }
         $pageNo = $action === 'newsList' ? max(1, min(100000, (int)($_GET['page'] ?? 1))) : 1;
-        $key = implode('|', [Ctx::origin(), $this->lang, $path, $pageNo, Ctx::$a11y ? 'a11y' : '-', Theme::name()]);
+        $key = implode('|', [Ctx::origin(), $this->lang, $path, $pageNo, Ctx::$a11y ? 'a11y' : '-', Theme::name(), $this->filterKey($action)]);
         $this->headers();
         $cached = SiteCache::get($key);
         if ($cached !== null) {
@@ -61,6 +61,16 @@ final class SiteController
         $self = new self($lang === 'kk' && \App\Site\Ctx::kkEnabled() ? 'kk' : 'ru');
         Ctx::init($self->lang);
         return $self->page('404', [], ['key' => '404', 'path' => '/', 'title' => tt('404.title'), 'description' => '', 'noindex' => true]);
+    }
+
+    /** Фильтры списка педагогов (GET) входят в ключ кэша страницы. */
+    private function filterKey(string $action): string
+    {
+        if ($action !== 'staff') {
+            return '';
+        }
+        $v = static fn(string $k): string => is_string($_GET[$k] ?? null) ? (string)$_GET[$k] : '';
+        return 'f:' . $v('position') . '|' . $v('category');
     }
 
     private function headers(): void
@@ -136,8 +146,59 @@ final class SiteController
 
     protected function staff(array $p): string
     {
-        return $this->page('staff', ['staff' => Staff::published()], [
-            'key' => 'pedagogi', 'path' => '/pedagogi', 'title' => tt('nav.staff'), 'description' => tt('staff.lead'),
+        $all = Staff::published();
+        $positions = [];
+        $cats = [];
+        foreach ($all as $s) {
+            $positions[(string)$s['position']] = loc($s, 'position', null, false);
+            if (in_array($s['category'], Staff::CATEGORIES, true)) {
+                $cats[(string)$s['category']] = tt('staff.cat.' . $s['category']);
+            }
+        }
+        $reqPos = is_string($_GET['position'] ?? null) ? (string)$_GET['position'] : '';
+        $reqCat = is_string($_GET['category'] ?? null) ? (string)$_GET['category'] : '';
+        $pos = isset($positions[$reqPos]) ? $reqPos : '';
+        $cat = isset($cats[$reqCat]) ? $reqCat : '';
+        $leaders = [];
+        $teachers = [];
+        foreach ($all as $s) {
+            if (($pos !== '' && (string)$s['position'] !== $pos) || ($cat !== '' && (string)$s['category'] !== $cat)) {
+                continue;
+            }
+            if ((int)$s['is_leader'] === 1) {
+                $leaders[] = $s;
+            } else {
+                $teachers[] = $s;
+            }
+        }
+        $query = array_filter(['position' => $pos, 'category' => $cat], static fn(string $v): bool => $v !== '');
+        return $this->page('staff', [
+            'staff' => [...$leaders, ...$teachers], 'leaders' => $leaders, 'teachers' => $teachers,
+            'positions' => $positions, 'categories' => $cats, 'selPosition' => $pos, 'selCategory' => $cat,
+            'filtered' => $query !== [], 'hasStaff' => $all !== [],
+        ], [
+            'key' => 'pedagogi', 'path' => '/pedagogi', 'query' => $query, 'title' => tt('nav.staff'), 'description' => tt('staff.lead'),
+        ]);
+    }
+
+    protected function staffView(array $p): string
+    {
+        $row = Staff::publishedById((int)($p['id'] ?? 0));
+        if ($row === null) {
+            throw new HttpException(404);
+        }
+        $name = loc($row, 'full_name', null, false);
+        $kk = Ctx::isKk();
+        $pick = static fn(string $f): string => $kk && trim((string)$row[$f . '_kk']) !== '' ? (string)$row[$f . '_kk'] : (string)$row[$f];
+        $pos = loc($row, 'position', null, false);
+        return $this->page('staff-view', [
+            'row' => $row, 'heading' => $name, 'position' => $pos,
+            'courses' => Staff::lines($pick('courses')), 'awards' => Staff::lines($pick('awards')),
+            'education' => loc($row, 'education', null, false),
+        ], [
+            'key' => 'pedagogi', 'path' => '/pedagogi/' . (int)$row['id'], 'title' => $name,
+            'description' => $pos !== '' ? $pos : tt('staff.lead'),
+            'og_image' => is_array($row['photo']) ? media_url($row['photo'], 'large', 'jpg') : '',
         ]);
     }
 
@@ -145,6 +206,21 @@ final class SiteController
     {
         return $this->page('groups', ['groups' => Group::published()], [
             'key' => 'gruppy', 'path' => '/gruppy', 'title' => tt('nav.groups'), 'description' => tt('groups.lead'),
+        ]);
+    }
+
+    protected function groupView(array $p): string
+    {
+        $g = Group::publishedById((int)($p['id'] ?? 0));
+        if ($g === null) {
+            throw new HttpException(404);
+        }
+        $name = loc($g, 'name', null, false);
+        $desc = News::renderBody(loc($g, 'description'), 'large', tt('news.video_missing'));
+        return $this->page('group-view', ['g' => $g, 'heading' => $name, 'body' => $desc], [
+            'key' => 'gruppy', 'path' => '/gruppy/' . (int)$g['id'], 'title' => $name,
+            'description' => $this->excerpt($desc) ?: tt('groups.lead'),
+            'og_image' => is_array($g['photo']) ? media_url($g['photo'], 'large', 'jpg') : '',
         ]);
     }
 

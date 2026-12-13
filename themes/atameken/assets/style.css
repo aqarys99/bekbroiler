@@ -264,6 +264,36 @@ body.at.at-lock { overflow: hidden; }
 .at-person__pos { font-size: 15px; color: var(--muted-2); font-weight: 700; margin-top: -4px; }
 .at-person__edu { font-size: 14px; color: var(--muted-2); }
 
+/* педагоги: ссылка-карточка, фильтр, профиль; группы: фото */
+a.at-person { color: inherit; transition: transform .15s; }
+a.at-person:hover { transform: translateY(-3px); }
+a.at-person:hover h3 { color: var(--accent); }
+a.at-gcard { color: inherit; transition: transform .15s; }
+a.at-gcard:hover { transform: translateY(-3px); }
+.at-gcard__top--photo { padding: 0; overflow: hidden; }
+.at-gcard__top--photo picture, .at-gcard__top--photo img { width: 100%; height: 100%; object-fit: cover; }
+.at-subh { font-size: 28px; font-weight: 900; margin-bottom: 22px; }
+.at-pbody .at-subh--gap { margin-top: 64px; }
+.at-grid--albums { grid-template-columns: repeat(auto-fill, minmax(220px, 280px)); }
+.at-filter { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; background: #fff; border-radius: 22px; padding: 16px 20px; box-shadow: var(--shadow-card); margin-bottom: 36px; }
+.at-filter label { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; color: var(--muted-2); min-width: 200px; }
+.at-filter select { font: 700 16px/1.3 var(--font); padding: 11px 14px; border-radius: 14px; border: 2px solid #E8E0D2; background: #FFFDF8; color: var(--navy); }
+.at-profile { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.at-profile:not(:has(.at-profile__photo)) { grid-template-columns: minmax(0, 1fr); }
+.at-profile__photo { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; background: var(--soft-a); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 80px; font-weight: 900; box-shadow: 0 8px 22px rgba(34, 40, 74, .08); }
+.at-profile__photo--rect { border-radius: 28px; border: 0; aspect-ratio: 4 / 3; }
+.at-profile__photo picture, .at-profile__photo img { width: 100%; height: 100%; object-fit: cover; }
+.at-profile__body { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.at-profile__body h2 { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+.at-profile__body p, .at-profile__body li { font-size: 17px; line-height: 1.6; color: #3A4060; }
+.at-profile__body ul:not(.at-people) { padding-left: 22px; list-style: disc; }
+.at-profile__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.at-profile__groups { display: flex; flex-wrap: wrap; gap: 10px; }
+.at-people { display: grid; gap: 10px; list-style: none; padding: 0; }
+.at-people a { display: flex; flex-direction: column; background: #fff; border-radius: 18px; padding: 12px 18px; box-shadow: var(--shadow-card); }
+.at-people a:hover b { color: var(--accent); }
+.at-people small { color: var(--muted-2); font-weight: 700; font-size: 14px; }
+
 /* новости */
 .at-ncard { background: #fff; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-card); min-width: 0; transition: transform .15s; }
 .at-ncard:hover { transform: translateY(-3px); }
@@ -445,6 +475,10 @@ a.at-dcard:hover { transform: translateY(-2px); }
   .at-doc { border-radius: 24px; padding: 18px; }
   .at-doc__book { height: 150px; }
   .at-person__photo { border-width: 5px; font-size: 38px; }
+  .at-profile { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .at-profile__photo:not(.at-profile__photo--rect) { max-width: 240px; margin: 0 auto; }
+  .at-filter label { min-width: 100%; }
+  .at-subh { font-size: 23px; }
   .at-person h3 { font-size: 16px; }
   .at-ncard { border-radius: 24px; }
   .at-ncard__cover { height: 190px; }

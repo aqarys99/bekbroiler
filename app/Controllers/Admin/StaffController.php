@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Models\Group;
 use App\Models\Media;
 use App\Models\Staff;
 
@@ -26,7 +27,7 @@ final class StaffController extends SectionController
 
     protected function blank(): array
     {
-        return ['is_published' => 1, 'category' => ''];
+        return ['is_published' => 1, 'category' => '', 'is_leader' => 0, 'group_id' => ''];
     }
 
     protected function extras(?array $row, bool $form = true): array
@@ -36,6 +37,16 @@ final class StaffController extends SectionController
         }
         $sel = $_POST ? (Media::parseIds($_POST['photo_media_id'] ?? null)[0] ?? null)
             : ($row !== null && $row['photo_media_id'] !== null ? (int)$row['photo_media_id'] : null);
-        return ['mf' => $this->photoField('photo_media_id', t('staff.field.photo'), $sel)];
+        return ['mf' => $this->photoField('photo_media_id', t('staff.field.photo'), $sel), 'groupOptions' => Group::options()];
+    }
+
+    protected function valuesOf(array $row): array
+    {
+        return $row + ['group_id' => Staff::groupIds((int)$row['id'])[0] ?? ''];
+    }
+
+    protected function afterSave(int $id, array $prep): void
+    {
+        Staff::saveGroup($id, $prep['group_id'] ?? null);
     }
 }

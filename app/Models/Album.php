@@ -82,6 +82,17 @@ final class Album
         return $rows;
     }
 
+    /** Опубликованные альбомы группы (для страницы группы): cover, photos, photo_count. */
+    public static function publishedForGroup(int $groupId): array
+    {
+        $rows = Database::fetchAll(
+            'SELECT a.*, (SELECT COUNT(*) FROM album_media am WHERE am.album_id = a.id) AS photo_count
+             FROM albums a WHERE a.is_published = 1 AND a.group_id = ?
+             ORDER BY COALESCE(a.event_date, substr(a.created_at, 1, 10)) DESC, a.id DESC', [$groupId]
+        );
+        return self::withCovers($rows);
+    }
+
     /** Один опубликованный альбом по slug (для страницы альбома на сайте). */
     public static function publishedBySlug(string $slug): ?array
     {
@@ -105,6 +116,8 @@ final class Album
             'event_date' => $str('event_date'),
             'is_published' => !empty($in['is_published']) ? 1 : 0,
         ];
+        $gid = Media::parseIds($in['group_id'] ?? null)[0] ?? null;
+        $d['group_id'] = $gid !== null && isset(Group::options()[$gid]) ? $gid : null;
         $err = [];
         if ($d['title'] === '') {
             $err['title'] = t('gallery.error.title_required');
@@ -147,6 +160,7 @@ final class Album
             'title' => $data['title'], 'title_kk' => $data['title_kk'],
             'description' => $data['description'], 'description_kk' => $data['description_kk'],
             'event_date' => $data['event_date'], 'is_published' => $data['is_published'],
+            'group_id' => $data['group_id'] ?? null,
             'sort' => (int)Database::fetchValue('SELECT COALESCE(MAX(sort), 0) + 1 FROM albums'),
             'created_by' => $userId,
         ]);
@@ -155,8 +169,8 @@ final class Album
     public static function update(int $id, array $data): void
     {
         Database::query(
-            'UPDATE albums SET title = ?, title_kk = ?, description = ?, description_kk = ?, event_date = ?, is_published = ?, updated_at = ' . self::NOW . ' WHERE id = ?',
-            [$data['title'], $data['title_kk'], $data['description'], $data['description_kk'], $data['event_date'], $data['is_published'], $id]
+            'UPDATE albums SET title = ?, title_kk = ?, description = ?, description_kk = ?, event_date = ?, is_published = ?, group_id = ?, updated_at = ' . self::NOW . ' WHERE id = ?',
+            [$data['title'], $data['title_kk'], $data['description'], $data['description_kk'], $data['event_date'], $data['is_published'], $data['group_id'] ?? null, $id]
         );
     }
 

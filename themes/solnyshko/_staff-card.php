@@ -13,9 +13,9 @@ $pos = loc($s, 'position');
   <?php else: ?>
     <div class="avatar av-<?= (int)$i % 4 ?>" aria-hidden="true"><?= e($initials) ?></div>
   <?php endif; ?>
-  <h3><?= e($name) ?></h3>
+  <h3><a href="<?= e(surl('/pedagogi/' . (int)$s['id'])) ?>" data-testid="staff-card-link"><?= e($name) ?></a></h3>
   <p><?= e($pos) ?></p>
-  <?php if (trim((string)$s['category']) !== ''): ?><span class="tag"><?= e($s['category']) ?></span><?php endif; ?>
+  <?php if (in_array($s['category'], \App\Models\Staff::CATEGORIES, true)): ?><span class="tag"><?= e(tt('staff.cat.' . $s['category'])) ?></span><?php endif; ?>
   <?php if ($s['experience_years'] !== null && $s['experience_years'] !== ''): ?><span class="tag"><?= e(tt('staff.exp', ['n' => (int)$s['experience_years']])) ?></span><?php endif; ?>
   <?php if (($edu = loc($s, 'education')) !== ''): ?><p class="edu"><?= e($edu) ?></p><?php endif; ?>
 </div>

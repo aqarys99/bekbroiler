@@ -19,4 +19,16 @@ $fld('title_kk', t('gallery.field.title_kk'), 'gallery-form-title-kk');
 $fld('description', t('gallery.field.description'), 'gallery-form-description', true);
 $fld('description_kk', t('gallery.field.description_kk'), 'gallery-form-description-kk', true);
 $fld('event_date', t('gallery.field.event_date'), 'gallery-form-date', false, 'date');
+$gOpts = \App\Models\Group::options();
+$gSel = (string)($old['group_id'] ?? '');
 ?>
+<div class="field" data-field="group_id">
+  <label for="g-group_id"><?= e(t('gallery.field.group')) ?></label>
+  <select class="input" id="g-group_id" name="group_id" data-testid="gallery-form-group">
+    <option value=""><?= e(t('gallery.field.group_none')) ?></option>
+    <?php foreach ($gOpts as $gid => $gname): ?>
+    <option value="<?= (int)$gid ?>"<?= $gSel === (string)$gid ? ' selected' : '' ?>><?= e($gname) ?></option>
+    <?php endforeach; ?>
+  </select>
+  <span class="field__hint"><?= e(t('gallery.field.group_hint')) ?></span>
+</div>

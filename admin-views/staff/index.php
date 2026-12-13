@@ -18,6 +18,7 @@ $total = count($rows);
       <div class="video-row__meta">
         <span data-testid="staff-row-meta"><?= e(implode(' · ', array_filter([
             (string)$r['position'],
+            !empty($r['is_leader']) ? t('staff.leader_badge') : '',
             $r['category'] !== '' ? t('staff.cat.' . $r['category']) : '',
             $r['experience_years'] !== null ? t('staff.experience_n', ['n' => (int)$r['experience_years']]) : '',
         ]))) ?></span>

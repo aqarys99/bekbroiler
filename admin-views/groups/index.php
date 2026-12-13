@@ -16,8 +16,8 @@ $total = count($rows);
       <b class="video-row__title" data-testid="groups-row-name"><?= e($r['name']) ?></b>
       <div class="video-row__meta">
         <span data-testid="groups-row-meta"><?= e(implode(' · ', array_filter([
-            (string)$r['age_range'],
-            $r['groups_count'] !== null ? t('groups.groups_n', ['n' => (int)$r['groups_count']]) : '',
+            $r['age_category'] !== '' ? t('groups.age.' . $r['age_category']) : (string)$r['age_range'],
+            $r['lang'] !== '' ? t('groups.lang.' . $r['lang']) : '',
             $r['children_count'] !== null ? t('groups.children_n', ['n' => (int)$r['children_count']]) : '',
             $r['teachers'] ? implode(', ', array_column($r['teachers'], 'full_name')) : '',
         ]))) ?></span>
