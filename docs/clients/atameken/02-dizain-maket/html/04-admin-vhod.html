@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — вход</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9441A;text-decoration:none}a:hover{color:#9E3512}
+</style>
+</head>
+<body>
+<div style="min-height: 900px; font-family: Nunito, system-ui, sans-serif; color: #22284A; background: #F5F6FA; display: flex; flex-wrap: wrap">
+<div style="flex: 1 1 520px; min-width: 0; background: #22284A; color: #FFFFFF; padding: 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; position: relative; overflow: hidden">
+<svg width="220" height="220" viewBox="0 0 24 24" style="position: absolute; right: -50px; bottom: -40px; opacity: 0.18" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FFC531"/></svg>
+<svg width="64" height="64" viewBox="0 0 24 24" style="position: absolute; right: 80px; top: 90px" aria-hidden="true"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFC531"/></svg>
+<span style="display: flex; gap: 12px; align-items: center"><svg width="48" height="48" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#FFC531"/><path d="M13 27 26 15l13 12v12H13z" fill="#C9441A"/><rect x="22" y="30" width="8" height="9" rx="2" fill="#FFF8EE"/><circle cx="38" cy="13" r="5" fill="#0E8079"/></svg><span style="font-size: 20px; font-weight: 900">«Атамекен» бөбекжай бақшасы</span></span>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 16px; max-width: 460px">
+<h1 style="margin: 0; font-size: 44px; line-height: 1.12; font-weight: 900">Панель управления сайтом</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #D5D9EE">Страницы, документы для аттестации, новости и галерея — всё в одном месте.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700">PDF, Word, Excel</span>
+<span style="background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700">Қазақша / Русский</span>
+<span style="background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700">Меню перетаскиванием</span>
+</div>
+</div>
+<div style="flex: 1 1 520px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box">
+<form style="width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 28px; padding: 40px; box-sizing: border-box; box-shadow: 0 20px 50px rgba(34,40,74,0.08); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 28px; font-weight: 900">Вход</h2><span style="display: flex; border-radius: 999px; background: #F1F2F7; padding: 3px; font-size: 13px; font-weight: 800"><a href="#" style="color: #22284A; padding: 5px 11px; border-radius: 999px">ҚАЗ</a><a href="#" style="background: #22284A; color: #FFFFFF; padding: 5px 11px; border-radius: 999px">РУС</a></span></div>
+<p style="margin: -8px 0 0; font-size: 15px; color: #5A6080">Введите логин и пароль, выданные администратором.</p>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 800">Логин или email<input type="text" readonly value="atameken.2018@mail.ru" style="font-family: inherit; font-size: 16px; padding: 14px 16px; border: 1.5px solid #D9DCE8; border-radius: 14px; color: #22284A"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 800">Пароль<span style="position: relative; display: flex"><input type="password" value="password123" style="flex: 1; font-family: inherit; font-size: 16px; padding: 14px 48px 14px 16px; border: 1.5px solid #D9DCE8; border-radius: 14px; color: #22284A"><button type="button" aria-label="Показать пароль" style="position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6080" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px"><label style="display: flex; gap: 8px; align-items: center; font-weight: 700"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #C9441A">Запомнить меня</label><a href="#" style="font-weight: 800">Забыли пароль?</a></div>
+<button type="button" style="font-family: inherit; background: #C9441A; color: #FFFFFF; border: 0; border-radius: 999px; padding: 16px; font-size: 17px; font-weight: 800; cursor: pointer">Войти</button>
+<span style="display: flex; gap: 8px; align-items: center; font-size: 13px; color: #5A6080; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E8079" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Защищённое соединение · 5 попыток входа</span>
+</form>
+</div>
+</div>
+</body>
+</html>

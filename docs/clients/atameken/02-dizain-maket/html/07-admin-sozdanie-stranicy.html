@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — редактирование страницы</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#22284A;text-decoration:none}a:hover{color:#C9441A}
+</style>
+</head>
+<body>
+<div style="min-height: 1800px; font-family: Nunito, system-ui, sans-serif; color: #22284A; background: #F5F6FA; display: flex; flex-wrap: wrap">
+
+<aside style="flex: 1 1 248px; background: #22284A; color: #FFFFFF; padding: 22px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; gap: 10px; align-items: center; padding: 0 8px 20px"><svg width="40" height="40" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#FFC531"/><path d="M13 27 26 15l13 12v12H13z" fill="#C9441A"/><rect x="22" y="30" width="8" height="9" rx="2" fill="#FFF8EE"/><circle cx="38" cy="13" r="5" fill="#0E8079"/></svg><span style="display: flex; flex-direction: column; line-height: 1.2"><span style="font-weight: 900; font-size: 16px">«Атамекен»</span><span style="font-size: 12px; color: #B8BEDA; font-weight: 700">Панель управления</span></span></span>
+<a href="05-admin-panel.html" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Панель</a>
+<a href="06-admin-stranicy.html" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; background: #C9441A; color: #FFFFFF; font-weight: 800; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Страницы</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Меню</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4H8v16a2 2 0 0 1-4 0V11h4"/><path d="M12 8h5M12 12h5M12 16h5"/></svg>Новости</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Галерея</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Педагоги</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Группы</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Главная страница</a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Обращения<span style="margin-left: auto; background: #FFC531; color: #22284A; font-size: 12px; font-weight: 900; padding: 1px 8px; border-radius: 999px">3</span></a>
+<a href="#" style="display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; color: #D5D9EE; font-weight: 700; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</a>
+<a href="#" style="margin-top: auto; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 12px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.25); color: #FFFFFF; font-weight: 800; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>Открыть сайт</a>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #5A6080; font-weight: 700"><a href="06-admin-stranicy.html" style="color: #5A6080">Страницы</a> / Өзін-өзі бағалау</span><h1 style="margin: 0; font-size: 28px; font-weight: 900">Редактирование страницы</h1></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><a href="#" style="display: flex; gap: 8px; align-items: center; background: #FFFFFF; font-weight: 800; font-size: 15px; padding: 12px 18px; border-radius: 999px; border: 1.5px solid #D9DCE8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22284A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Предпросмотр</a><button type="button" style="font-family: inherit; background: #FFFFFF; font-weight: 800; font-size: 15px; padding: 12px 18px; border-radius: 999px; border: 1.5px solid #D9DCE8; color: #22284A">Сохранить черновик</button><button type="button" style="font-family: inherit; background: #C9441A; color: #FFFFFF; font-weight: 800; font-size: 15px; padding: 12px 22px; border-radius: 999px; border: 0">Опубликовать</button></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 2 1 540px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+<section style="background: #FFFFFF; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div role="tablist" aria-label="Язык" style="display: flex; gap: 6px; border-bottom: 1.5px solid #EEF0F5">
+<button type="button" role="tab" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; background: transparent; padding: 10px 14px; font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: -1.5px; color: #C9441A; border-bottom: 3px solid #C9441A;">Қазақша<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E8079" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+<button type="button" role="tab" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; background: transparent; padding: 10px 14px; font-size: 15px; font-weight: 800; cursor: pointer; margin-bottom: -1.5px; color: #5A6080; border-bottom: 3px solid transparent;">Русский<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E8079" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 800">Название страницы *<input type="text" readonly value="Өзін-өзі бағалау" style="font-family: inherit; font-size: 20px; font-weight: 800; padding: 14px 16px; border: 1.5px solid #D9DCE8; border-radius: 14px; color: #22284A"></label>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 800">Описание <span style="color: #5A6080; font-weight: 600">(необязательно)</span></span>
+<div style="border: 1.5px solid #D9DCE8; border-radius: 14px; overflow: hidden">
+<div style="display: flex; gap: 4px; padding: 8px; background: #F7F8FB; border-bottom: 1.5px solid #EEF0F5">
+<button type="button" aria-label="Жирный" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; font-weight: 900; font-size: 15px; font-family: inherit; color: #22284A">B</button>
+<button type="button" aria-label="Курсив" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; font-style: italic; font-weight: 800; font-size: 15px; font-family: serif; color: #22284A">I</button>
+<button type="button" aria-label="Заголовок" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; font-weight: 900; font-size: 14px; font-family: inherit; color: #22284A">H2</button>
+<button type="button" aria-label="Список" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22284A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+<button type="button" aria-label="Ссылка" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22284A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+<button type="button" aria-label="Изображение" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22284A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>
+</div>
+<p style="margin: 0; padding: 14px 16px; font-size: 15px; line-height: 1.6; color: #4A5072; min-height: 70px">Балабақшаның 2025–2026 оқу жылына арналған өзін-өзі бағалау материалдары.</p>
+</div>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 20px; font-weight: 900">Файлы и документы</h2><span style="font-size: 14px; color: #5A6080; font-weight: 700">Порядок меняется перетаскиванием</span></div>
+
+<div style="border: 1.5px solid #E6E8F0; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: center">
+<span aria-hidden="true" style="color: #A5AAC2; display: flex; cursor: grab"><svg width="18" height="18" viewBox="0 0 24 24" fill="#A5AAC2"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+<span style="width: 48px; height: 56px; border-radius: 10px; background: #FFE8DC; color: #9E3512; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex: 0 0 48px">PDF</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Өзін-өзі бағалау есебі 2025–2026.pdf</span><span style="font-size: 13px; color: #5A6080">4,2 МБ · 48 страниц</span></span>
+<button type="button" style="font-family: inherit; font-size: 14px; font-weight: 800; color: #22284A; background: #F1F2F7; border: 0; padding: 9px 14px; border-radius: 999px">Заменить</button>
+<button type="button" aria-label="Удалить файл" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: #FDECEC; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: #4A5072">Название на сайте<input type="text" readonly value="Өзін-өзі бағалау есебі" style="font-family: inherit; font-size: 15px; padding: 11px 14px; border: 1.5px solid #D9DCE8; border-radius: 12px; color: #22284A"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div role="radiogroup" aria-label="Способ показа" style="display: flex; gap: 4px; background: #F1F2F7; border-radius: 14px; padding: 4px">
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: #22284A; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>Книга</button>
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: transparent; color: #22284A;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>Читалка</button>
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: transparent; color: #22284A;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Только скачать</button>
+</div>
+<label style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0E8079">Разрешить скачивание</label>
+</div>
+</div>
+
+<div style="border: 1.5px solid #E6E8F0; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: center">
+<span aria-hidden="true" style="display: flex; cursor: grab"><svg width="18" height="18" viewBox="0 0 24 24" fill="#A5AAC2"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+<span style="width: 48px; height: 56px; border-radius: 10px; background: #E3ECFA; color: #1F4E9A; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex: 0 0 48px">DOC</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Жылдық жұмыс жоспары.docx</span><span style="font-size: 13px; color: #0B6660; font-weight: 700; display: flex; gap: 6px; align-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0B6660" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>PDF-версия для показа: Жылдық жұмыс жоспары.pdf</span></span>
+<button type="button" style="font-family: inherit; font-size: 14px; font-weight: 800; color: #22284A; background: #F1F2F7; border: 0; padding: 9px 14px; border-radius: 999px">Заменить</button>
+<button type="button" aria-label="Удалить файл" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: #FDECEC; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div role="radiogroup" aria-label="Способ показа" style="display: flex; gap: 4px; background: #F1F2F7; border-radius: 14px; padding: 4px">
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: transparent; color: #22284A;">Книга</button>
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: #22284A; color: #FFFFFF;">Читалка</button>
+<button type="button" role="radio" style="font-family: inherit; display: flex; gap: 6px; align-items: center; border: 0; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; background: transparent; color: #22284A;">Только скачать</button>
+</div>
+<label style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0E8079">Разрешить скачивание</label>
+</div>
+</div>
+
+<div style="border: 1.5px solid #E6E8F0; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: center">
+<span aria-hidden="true" style="display: flex; cursor: grab"><svg width="18" height="18" viewBox="0 0 24 24" fill="#A5AAC2"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+<span style="width: 48px; height: 56px; border-radius: 10px; background: #E2F3E6; color: #1E6B34; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex: 0 0 48px">XLS</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Тәрбиеленушілер контингенті.xlsx</span><span style="font-size: 13px; color: #5A6080">86 КБ</span></span>
+<button type="button" aria-label="Удалить файл" style="width: 38px; height: 38px; border: 0; border-radius: 50%; background: #FDECEC; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+</div>
+<div style="background: #FFF6E0; border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 14px; color: #6B4C00; font-weight: 700"><span>Без PDF-версии этот файл можно только скачать.</span><button type="button" style="font-family: inherit; font-size: 14px; font-weight: 800; background: #FFFFFF; color: #22284A; border: 1.5px solid #E8D9A6; padding: 8px 14px; border-radius: 999px">+ Прикрепить PDF-версию</button></div>
+</div>
+
+
+<div style="border: 2px dashed #CDD1E0; border-radius: 18px; padding: 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: #FAFBFD">
+<span style="width: 52px; height: 52px; border-radius: 16px; background: #FFE8DC; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9441A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span>
+<span style="font-weight: 800; font-size: 16px">Перетащите файл сюда или <span style="color: #C9441A">выберите на компьютере</span></span>
+<span style="font-size: 13px; color: #5A6080">PDF, DOC, DOCX, XLS, XLSX · до 20 МБ</span>
+<button type="button" style="font-family: inherit; font-size: 13px; font-weight: 800; color: #B3261E; background: transparent; border: 0; padding: 6px 10px">Убрать блок</button>
+</div>
+
+
+<button type="button" style="font-family: inherit; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 16px; border-radius: 18px; border: 2px dashed #C9441A; background: #FFF5F0; color: #C9441A; font-size: 17px; font-weight: 900; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9441A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить файл</button>
+</section>
+</div>
+
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #FFFFFF; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 900">Публикация</h2>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #5A6080; font-weight: 700">Статус</span><span style="background: #DDF3F1; color: #0B6660; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px">Опубликовано</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #5A6080; font-weight: 700">Изменено</span><span style="font-weight: 700">сегодня, 14:20</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #5A6080; font-weight: 700">Автор</span><span style="font-weight: 700">[ФИО]</span></div>
+</section>
+<section style="background: #FFFFFF; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 900">Место в меню</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: #4A5072">Родительский пункт<select style="font-family: inherit; font-size: 15px; font-weight: 700; padding: 11px 12px; border: 1.5px solid #D9DCE8; border-radius: 12px; color: #22284A; background: #FFFFFF"><option>Аттестаттау</option><option>Балабақша туралы</option><option>Верхний уровень</option><option>Не показывать в меню</option></select></label>
+<span style="font-size: 13px; color: #5A6080; line-height: 1.5">Страница появится в выпадающем списке «Аттестаттау». Порядок можно поменять в разделе «Меню».</span>
+</section>
+<section style="background: #FFFFFF; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 900">Адрес страницы</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: #4A5072">URL<input type="text" readonly value="/kk/attestation/ozin-ozi-bagalau" style="font-family: inherit; font-size: 14px; padding: 11px 12px; border: 1.5px solid #D9DCE8; border-radius: 12px; color: #22284A"></label>
+</section>
+<section style="background: #FFFFFF; border-radius: 22px; padding: 22px; display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 18px; font-weight: 900">SEO</h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22284A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></section>
+<button type="button" style="font-family: inherit; font-size: 14px; font-weight: 800; color: #B3261E; background: transparent; border: 1.5px solid #F2C9C6; padding: 12px; border-radius: 999px">Удалить страницу</button>
+</div>
+</div>
+</main>
+</div>
+</body>
+</html>
