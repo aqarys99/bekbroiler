@@ -60,7 +60,8 @@ final class Requirements
 
         $save = (string)ini_get('session.save_path');
         $save = $save !== '' ? (string)preg_replace('/^\d+;(?:0?\d+;)?/', '', $save) : sys_get_temp_dir();
-        $okSessions = is_dir($save) && is_writable($save);
+        $fallback = $storage . '/sessions';
+        $okSessions = Session::usableDir($save) || (self::ensureWritable($fallback) && Session::usableDir($fallback));
         $add('writable_sessions', $okSessions, $wr($okSessions), 'warn', 'install.hint.sessions');
 
         // Подмена статусов — только в тестовом окружении
