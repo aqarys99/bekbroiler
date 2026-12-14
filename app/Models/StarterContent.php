@@ -57,6 +57,7 @@ final class StarterContent
         try {
             self::attestation();
             self::about();
+            self::mainMenuOrder();
         } catch (\Throwable $e) {
             Logger::warning('Стартовые страницы не созданы', ['error' => $e->getMessage()]);
         }
@@ -101,5 +102,30 @@ final class StarterContent
             Database::insert('menu_items', ['menu' => 'main', 'parent_id' => (int)$main['id'], 'sort' => $i + 1, 'type' => 'page', 'page_id' => $pid,
                 'title_ru' => $ru, 'title_kk' => $kk, 'target_blank' => 0]);
         }
+    }
+
+    /** Главное меню по ТЗ: Главная, О садике, Аттестация, Педагоги, Группы, Новости, Галерея, Контакты. */
+    private static function mainMenuOrder(): void
+    {
+        $top = Database::fetchAll("SELECT id, type, section_key, title_ru FROM menu_items WHERE menu = 'main' AND parent_id IS NULL");
+        $has = static function (string $key) use ($top): bool {
+            foreach ($top as $t) {
+                if ($t['section_key'] === $key) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!$has('groups')) {
+            Database::insert('menu_items', ['menu' => 'main', 'parent_id' => null, 'sort' => 99, 'type' => 'section', 'section_key' => 'groups',
+                'title_ru' => '', 'title_kk' => '', 'target_blank' => 0]);
+        }
+        $order = ['home' => 1, 'staff' => 4, 'groups' => 5, 'news' => 6, 'gallery' => 7, 'contacts' => 8];
+        foreach ($order as $key => $sort) {
+            Database::query("UPDATE menu_items SET sort = ? WHERE menu = 'main' AND parent_id IS NULL AND section_key = ?", [$sort, $key]);
+        }
+        Database::query("UPDATE menu_items SET sort = 2 WHERE menu = 'main' AND parent_id IS NULL AND type = 'group' AND title_ru = 'О садике'");
+        Database::query("UPDATE menu_items SET sort = 3 WHERE menu = 'main' AND parent_id IS NULL AND type = 'group' AND title_ru = 'Аттестация'");
+        Database::query("UPDATE menu_items SET title_ru = 'Руководство и педагоги', title_kk = 'Басшылық және педагогтар' WHERE menu = 'main' AND parent_id IS NULL AND section_key = 'staff'");
     }
 }
