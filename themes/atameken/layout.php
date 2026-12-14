@@ -150,9 +150,6 @@ $langSwitch = static function (string $cls) use ($site, $lang): void {
 </div>
 
 <main id="main">
-<?php if (Ctx::$missing): ?>
-  <div class="at-notice" role="note" data-testid="site-no-translation"><div class="at-wrap"><?= e(tt('missing')) ?></div></div>
-<?php endif; ?>
 <?= $content ?>
 </main>
 

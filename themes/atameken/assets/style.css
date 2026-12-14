@@ -115,6 +115,9 @@ body.at.at-lock { overflow: hidden; }
 .at-submenu a { display: block; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 15px; color: var(--navy); }
 .at-submenu a:hover { background: var(--cream); color: var(--accent); }
 .at-has-sub.is-open > .at-submenu { display: block; }
+/* «мостик» над подменю: зазор между пунктом и списком тоже считается наведением */
+.at-submenu::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
+.at-menu--m .at-submenu::before { display: none; }
 .at-burger { display: none; width: 46px; height: 46px; border: 0; border-radius: 14px; background: var(--cream-2); color: var(--navy); cursor: pointer; align-items: center; justify-content: center; }
 
 /* меню на телефоне */

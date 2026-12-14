@@ -15,5 +15,4 @@ $nlink = surl('/novosti/' . $n['slug']);
   <time class="muted" datetime="<?= e(substr((string)$n['published_at'], 0, 10)) ?>"><?= e(\App\Core\Clock::toLocal((string)$n['published_at'])->format('d.m.Y')) ?></time>
   <h3><a href="<?= e($nlink) ?>"><?= e($ntitle) ?></a></h3>
   <?php if ($nexcerpt !== ''): ?><p><?= e($nexcerpt) ?></p><?php endif; ?>
-  <?php if (Ctx::isKk() && !$kkOk): ?><span class="tag"><?= e(tt('missing.short')) ?></span><?php endif; ?>
 </article>

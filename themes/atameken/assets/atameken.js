@@ -30,15 +30,21 @@
       setSub(li, open);
       if (open) { li.setAttribute('data-pinned', '1'); }
     });
+    var closeTimer = null;
     li.addEventListener('mouseenter', function () {
       if (!desktop.matches) { return; }
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
       subs.forEach(function (o) { if (o !== li) { setSub(o, false); } });
       if (!li.classList.contains('is-open')) { li.setAttribute('data-hover', '1'); setSub(li, true); li.setAttribute('data-hover', '1'); }
     });
     li.addEventListener('mouseleave', function () {
       if (!desktop.matches) { return; }
-      li.removeAttribute('data-hover');
-      if (!li.hasAttribute('data-pinned')) { setSub(li, false); }
+      // небольшая задержка: мышь успевает перейти с пункта на подменю и не закрывает его
+      closeTimer = setTimeout(function () {
+        closeTimer = null;
+        li.removeAttribute('data-hover');
+        if (!li.hasAttribute('data-pinned')) { setSub(li, false); }
+      }, 300);
     });
     li.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && li.classList.contains('is-open')) { setSub(li, false); b.focus(); }

@@ -414,7 +414,8 @@ final class SiteController
                 'pdfjs' => url('/assets/vendor/pdfjs/' . self::PDFJS_VERSION . '/'),
                 'pageflip' => url('/assets/vendor/page-flip/' . self::PAGEFLIP_VERSION . '/page-flip.browser.js'),
             ],
-            'listUrl' => surl('/dokumenty'),
+            'listUrl' => !empty($doc['page_slug']) ? surl('/' . $doc['page_slug']) : surl('/dokumenty'),
+            'backLabel' => $cat !== '' ? $cat : tt('docview.back'),
         ], [
             'key' => 'dokumenty', 'path' => '/dokumenty/' . (int)$doc['id'], 'title' => $title,
             'description' => tt('docview.description', ['title' => $title]),

@@ -15,7 +15,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
 <?php if ($doc['kind'] === 'docx'): ?>
 <section class="page docview">
   <div class="container">
-    <p class="back"><a href="<?= e($listUrl) ?>" data-testid="docview-back">← <?= e(tt('docview.back')) ?></a></p>
+    <p class="back"><a href="<?= e($listUrl) ?>" data-testid="docview-back">← <?= e($backLabel ?? tt('docview.back')) ?></a></p>
     <h1 data-testid="docview-title"><?= e($heading) ?></h1>
     <p class="muted" data-testid="docview-meta"><?= e($category) ?><?= $date !== '' ? ' · ' . e($date) : '' ?></p>
     <p class="dv-nojs" data-dv-nojs><?= e(tt('docview.nojs')) ?> <a class="btn btn-primary" href="<?= e($file) ?>" data-testid="docview-open-file"><?= e(tt('docview.open_file')) ?></a></p>
@@ -40,7 +40,7 @@ $ico = static fn(string $d): string => '<svg width="18" height="18" viewBox="0 0
 <link rel="stylesheet" href="<?= e(Theme::assetUrl('pdf-viewer.css')) ?>">
 <section class="page docview">
   <div class="container">
-    <p class="back"><a href="<?= e($listUrl) ?>" data-testid="docview-back">← <?= e(tt('docview.back')) ?></a></p>
+    <p class="back"><a href="<?= e($listUrl) ?>" data-testid="docview-back">← <?= e($backLabel ?? tt('docview.back')) ?></a></p>
     <h1 data-testid="docview-title"><?= e($heading) ?></h1>
     <p class="muted" data-testid="docview-meta"><?= e($category) ?><?= $date !== '' ? ' · ' . e($date) : '' ?></p>
 

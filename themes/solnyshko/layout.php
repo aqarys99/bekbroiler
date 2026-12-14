@@ -105,9 +105,6 @@ $navAttr = static fn(array $it): string => ($it['blank'] ? ' target="_blank" rel
 </header>
 
 <main id="main">
-<?php if (Ctx::$missing): ?>
-  <div class="notice" role="note" data-testid="site-no-translation"><div class="container"><?= e(tt('missing')) ?></div></div>
-<?php endif; ?>
 <?= $content ?>
 </main>
 

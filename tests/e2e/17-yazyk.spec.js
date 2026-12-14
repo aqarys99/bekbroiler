@@ -102,11 +102,12 @@ test('settings-default-lang: kk по умолчанию при выключен�
   await expect(page.getByTestId('settings-default-lang-error').or(page.getByTestId('settings-kk-enabled-error'))).toBeVisible();
 });
 
-test('I-42: нет казахского перевода -> на /kk показан русский текст с пометкой site-no-translation; есть перевод — пометки нет', async ({ page }) => {
+test('I-42: нет казахского перевода -> на /kk показан русский текст без пометки «Аударма жоқ»', async ({ page }) => {
   insert('news', { slug: 'n-ru', title: 'Только по-русски', body: '<p>Текст</p>', status: 'published', published_at: '2026-10-01 10:00:00', author_id: 1 });
   await page.goto('/kk/novosti/n-ru');
   await expect(page.getByText('Только по-русски').first()).toBeVisible();
-  await expect(page.getByTestId('site-no-translation')).toBeVisible();
+  await expect(page.getByTestId('site-no-translation')).toHaveCount(0);
+  await expect(page.getByText('Аударма жоқ')).toHaveCount(0);
   await page.goto('/ru/novosti/n-ru');
   await expect(page.getByTestId('site-no-translation')).toHaveCount(0);
 });
