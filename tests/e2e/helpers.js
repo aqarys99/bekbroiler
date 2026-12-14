@@ -15,6 +15,8 @@ const ENV = {
 
 const EDITOR = { name: 'Петрова Анна Сергеевна', login: 'editor', password: 'Editor-pass-2026' };
 
+const ADMIN = { name: 'Админова Алия', login: 'aliya', password: 'Admin-pass-2026', email: 'admin@example.test' };
+
 const OWNER = {
   name: 'Иванова Мария Петровна',
   login: 'owner',
@@ -26,10 +28,11 @@ const OWNER = {
  * Сбросить тестовое приложение.
  * fail: ['pdo_sqlite', 'zip:warn'] — подмена требований (по умолчанию статус fail).
  */
-function resetApp({ installed = false, debug = false, fail = [], withEditor = false } = {}) {
+function resetApp({ installed = false, debug = false, fail = [], withEditor = false, withAdmin = false } = {}) {
   const args = ['tests/e2e/bin/reset.php'];
   if (installed) args.push('--installed');
   if (withEditor) args.push('--with-editor');
+  if (withAdmin) args.push('--with-admin');
   args.push(`--debug=${debug ? 1 : 0}`);
   if (fail.length) args.push(`--fail=${fail.join(',')}`);
   execFileSync('php', args, { cwd: ROOT, env: ENV, stdio: 'pipe' });
@@ -162,6 +165,6 @@ function validPost(csrf, o = {}) {
 }
 
 module.exports = {
-  OWNER, EDITOR, ROOT, migrationVersions, STORAGE, VALID, resetApp, dbQuery, execSql, login, logout, ageSession, readLog, trackPageErrors, expectNoPageErrors,
+  OWNER, EDITOR, ADMIN, ROOT, migrationVersions, STORAGE, VALID, resetApp, dbQuery, execSql, login, logout, ageSession, readLog, trackPageErrors, expectNoPageErrors,
   fillInstall, installViaUI, csrfFromInstallPage, validPost,
 };

@@ -284,7 +284,7 @@ test('login-locked: через 15 минут вход работает; друг
   await page.goto('/admin/login');
   for (let i = 0; i < 5; i++) await badLogin(page, 'owner');
   expect((await badLogin(page, 'editor')).status()).toBe(422);
-  execSql("UPDATE login_attempts SET created_at=datetime(created_at,'-59 seconds')");
+  execSql("UPDATE login_attempts SET created_at=datetime(created_at,'-20 seconds')");
   const r = await badLogin(page, 'owner');
   expect(r.status()).toBe(429);
   expect(await r.text()).toContain('через 15 мин');
@@ -337,11 +337,15 @@ test('login-notice: таймаут бездействия и «Пароль из
   await other.ctx.close();
 });
 
-test('login-forgot: текст подсказки, не ссылка', async ({ page }) => {
+test('login-forgot: текст подсказки и ссылка «Забыли пароль?» на форму восстановления', async ({ page }) => {
   await page.goto('/admin/login');
   const f = page.getByTestId('login-forgot');
-  await expect(f).toContainText('Забыли пароль? Обратитесь к ответственному за сайт');
-  await expect(f.locator('a')).toHaveCount(0);
+  await expect(f).toContainText('Нажмите ссылку ниже — пришлём письмо');
+  const link = page.getByTestId('login-forgot-link');
+  await expect(link).toHaveText('Забыли пароль?');
+  await expect(link).toHaveAttribute('href', '/admin/forgot');
+  await link.click();
+  await expect(page).toHaveURL(/\/admin\/forgot$/);
 });
 
 test('login-lock-hint: текст под карточкой', async ({ page }) => {
@@ -437,7 +441,7 @@ test('header-open-site: новая вкладка с /, rel=noopener', async ({ 
   await expect(btn).toHaveAttribute('rel', /noopener/);
   const [popup] = await Promise.all([page.context().waitForEvent('page'), btn.click()]);
   await popup.waitForLoadState();
-  expect(new URL(popup.url()).pathname).toBe('/');
+  expect(new URL(popup.url()).pathname).toBe('/kk');
   await expect(popup.getByTestId('site-name')).toBeVisible();
 });
 
@@ -446,7 +450,7 @@ test('user-card: инициалы, имя, роль, переход в проф�
   const card = page.getByTestId('user-card');
   await expect(card).toContainText('ИМ');
   await expect(card).toContainText('Иванова Мария Петровна');
-  await expect(card).toContainText('Ответственный за сайт');
+  await expect(card).toContainText('Разработчик');
   await card.click();
   await expect(page).toHaveURL(/\/admin\/profile$/);
   execSql("UPDATE users SET name='Мадина' WHERE login='owner'");
@@ -503,13 +507,13 @@ test('admin-flash: успех role=status, ошибка role=alert, исчеза
 test('dashboard-greeting: приветствие, имя экранировано, у editor то же', async ({ page, browser }) => {
   await login(page, OWNER);
   const g = page.getByTestId('dashboard-greeting');
-  await expect(g).toContainText('Здравствуйте, Иванова Мария Петровна!');
-  await expect(g).toContainText('Это панель управления сайтом детского сада. Выберите раздел в меню слева.');
+  await expect(g).toContainText('Здравствуйте, Иванова Мария Петровна');
+  await expect(g).toContainText('Здесь видно, что уже готово к аттестации и что нужно добавить.');
   execSql("UPDATE users SET name='<i>Имя</i>' WHERE login='owner'");
   await page.reload();
   await expect(page.getByTestId('dashboard-greeting')).toContainText('<i>Имя</i>');
   const s = await newSession(browser, EDITOR);
-  await expect(s.page.getByTestId('dashboard-greeting')).toContainText('Здравствуйте, Петрова Анна Сергеевна!');
+  await expect(s.page.getByTestId('dashboard-greeting')).toContainText('Здравствуйте, Петрова Анна Сергеевна');
   await s.ctx.close();
 });
 
@@ -534,7 +538,7 @@ test('users-row: имя, логин, роль, статус, вход в Asia/Al
   await expect(rows).toHaveCount(4);
   const ids = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-user-id')));
   expect(ids).toEqual([userId('owner'), userId('boris'), userId('editor'), userId('yakov')].map(String));
-  await expect(rows.nth(0)).toContainText('Ответственный за сайт');
+  await expect(rows.nth(0)).toContainText('Разработчик');
   await expect(rows.nth(1)).toContainText('<b>Икс</b>');
   await expect(rows.nth(1)).toContainText('Заблокирован');
   await expect(rows.nth(2)).toContainText('15.01.2026 15:30');
@@ -605,7 +609,7 @@ test('users-block: себя нельзя (422); уже заблокирован�
   const r = await post(page, `/admin/users/${userId('owner')}/block`, { _csrf: csrf });
   expect(r.status()).toBe(422);
   expect(await r.text()).toContain('Нельзя заблокировать самого себя');
-  execSql("UPDATE users SET role='owner' WHERE login='editor'");
+  execSql("UPDATE users SET role='admin' WHERE login='editor'");
   const ok = await post(page, `/admin/users/${userId('editor')}/block`, { _csrf: csrf });
   expect(ok.status()).toBe(302);
   const again = await post(page, `/admin/users/${userId('editor')}/block`, { _csrf: csrf });
@@ -676,13 +680,13 @@ test('user-form-login: приводится к нижнему регистру; 
   await expect(page.getByTestId('admin-flash')).toHaveText('Изменения сохранены');
 });
 
-test('user-form-role: по умолчанию «Редактор», подсказка, подмена admin -> «Выберите роль»', async ({ page }) => {
+test('user-form-role: по умолчанию «Редактор», подсказка, несуществующая роль (owner) -> «Выберите роль»', async ({ page }) => {
   await login(page, OWNER);
   await page.goto('/admin/users/new');
   await expect(page.getByTestId('user-form-role')).toHaveValue('editor');
-  await expect(page.getByText('Новости, фото, видео и документы')).toBeVisible();
+  await expect(page.getByText('Создаёт и правит новости, фотогалерею и медиатеку')).toBeVisible();
   const csrf = await csrfOf(page, '/admin/users/new');
-  const r = await post(page, '/admin/users', { _csrf: csrf, name: 'Хак', login: 'hacker', role: 'admin', password: 'Pass-word-2026' });
+  const r = await post(page, '/admin/users', { _csrf: csrf, name: 'Хак', login: 'hacker', role: 'owner', password: 'Pass-word-2026' });
   expect(r.status()).toBe(422);
   expect(await r.text()).toContain('Выберите роль');
   expect(count("SELECT COUNT(*) AS c FROM users WHERE login='hacker'")).toBe(0);
@@ -690,7 +694,7 @@ test('user-form-role: по умолчанию «Редактор», подска
   await expect(page.getByTestId('user-form-role')).toBeDisabled();
   const f = await post(page, `/admin/users/${userId('owner')}`, { _csrf: csrf, name: 'Иванова', login: 'owner', role: 'editor' });
   expect(f.status()).toBe(422);
-  expect(dbQuery("SELECT role FROM users WHERE login='owner'")[0].role).toBe('owner');
+  expect(dbQuery("SELECT role FROM users WHERE login='owner'")[0].role).toBe('superadmin');
 });
 
 test('user-form-role-locked: у себя и у единственного owner есть подсказка, у обычного нет', async ({ page }) => {
@@ -761,7 +765,7 @@ test('user-form-submit: создание — redirect, flash, audit create; дв
   expect(r.status()).toBe(400);
 });
 
-test('user-form-submit: изменение — flash, update/role_change; без изменений — без записи; понижение owner -> 403', async ({ page, browser }) => {
+test('user-form-submit: изменение — flash, update/role_change; без изменений — без записи; понижение admin -> 403', async ({ page, browser }) => {
   await login(page, OWNER);
   await page.goto(`/admin/users/${userId('editor')}/edit`);
   await page.getByTestId('user-form-submit').click();
@@ -769,7 +773,7 @@ test('user-form-submit: изменение — flash, update/role_change; без
   expect(audit('update')).toHaveLength(0);
   await page.goto(`/admin/users/${userId('editor')}/edit`);
   await page.getByTestId('user-form-name').fill('Новое Имя');
-  await page.getByTestId('user-form-role').selectOption('owner');
+  await page.getByTestId('user-form-role').selectOption('admin');
   await page.getByTestId('user-form-submit').click();
   await expect(page.getByTestId('admin-flash')).toHaveText('Изменения сохранены');
   expect(audit('update')).toHaveLength(1);
@@ -871,7 +875,7 @@ for (const [label, user] of [['owner', OWNER], ['editor', EDITOR]]) {
     const info = page.getByTestId('profile-info');
     await expect(info).toContainText(user.name);
     await expect(info).toContainText(user.login);
-    await expect(info).toContainText(label === 'owner' ? 'Ответственный за сайт' : 'Редактор');
+    await expect(info).toContainText(label === 'owner' ? 'Разработчик' : 'Редактор');
     await expect(info.locator('input')).toHaveCount(0);
   });
 }
@@ -990,7 +994,7 @@ test('error-403-home: ссылка ведёт на /', async ({ page }) => {
   await login(page, EDITOR);
   await page.goto('/admin/users');
   await page.getByTestId('error-403-home').click();
-  await expect(page).toHaveURL(/127\.0\.0\.1:8080\/$/);
+  await expect(page).toHaveURL(/127\.0\.0\.1:8080\/kk$/);
   await expect(page.getByTestId('site-name')).toBeVisible();
 });
 

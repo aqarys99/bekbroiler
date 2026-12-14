@@ -383,14 +383,15 @@ test('media-filter-type: автоотправка, URL ?type=image, q сохра
   await page.goto('/admin/media?type=zzz');
   await expect(page.getByTestId('media-filter-type')).toHaveValue('all');
   await expect(page.getByTestId('media-item')).toHaveCount(4);
-  // «Видео»/«Документы» появятся в фичах 07/05: в 03 недоступный type превращается в all
+  // «Видео» и «Документы» доступны (фичи 05/07): в наборе только фото -> пусто, фильтр запоминает значение
   for (const t of ['video', 'file']) {
     const r = await page.goto('/admin/media?type=' + t);
     expect(r.status()).toBe(200);
-    await expect(page.getByTestId('media-filter-type')).toHaveValue('all');
-    await expect(page.getByTestId('media-item')).toHaveCount(4);
+    await expect(page.getByTestId('media-filter-type')).toHaveValue(t);
+    await expect(page.getByTestId('media-item')).toHaveCount(0);
+    await expect(page.getByTestId('media-empty')).toBeVisible();
   }
-  await expect(page.getByTestId('media-filter-type').getByRole('option')).toHaveText(['Все', 'Фото']);
+  await expect(page.getByTestId('media-filter-type').getByRole('option')).toHaveText(['Все', 'Фото', 'Видео', 'Документы']);
 });
 
 test('media-search-submit: кнопка «Найти» работает, в том числе без JS', async ({ page, browser }) => {

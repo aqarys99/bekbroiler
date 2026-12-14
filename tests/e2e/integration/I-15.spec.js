@@ -21,7 +21,7 @@ test('I-15: все действия с пользователями пишутс
   await page.getByTestId('user-form-name').fill('Аудит Два');
   await page.getByTestId('user-form-submit').click();
   await page.goto(`/admin/users/${a1}/edit`);
-  await page.getByTestId('user-form-role').selectOption('owner');
+  await page.getByTestId('user-form-role').selectOption('admin');
   await page.getByTestId('user-form-submit').click();
   await page.goto('/admin/users');
   page.on('dialog', (d) => d.accept());

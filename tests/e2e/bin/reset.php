@@ -28,12 +28,14 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\Installer;
 
-$opts = ['installed' => false, 'debug' => null, 'fail' => [], 'editor' => false];
+$opts = ['installed' => false, 'debug' => null, 'fail' => [], 'editor' => false, 'admin' => false];
 foreach ($args as $a) {
     if ($a === '--installed') {
         $opts['installed'] = true;
     } elseif ($a === '--with-editor') {
         $opts['editor'] = true;
+    } elseif ($a === '--with-admin') {
+        $opts['admin'] = true;
     } elseif (str_starts_with($a, '--debug=')) {
         $opts['debug'] = substr($a, 8) === '1';
     } elseif (str_starts_with($a, '--fail=')) {
@@ -111,6 +113,11 @@ if ($opts['installed']) {
         Config::load();
         Database::setConnection(null);
         \App\Models\User::create('Петрова Анна Сергеевна', 'editor', 'Editor-pass-2026', 'editor');
+    }
+    if ($opts['admin']) {
+        Config::load();
+        Database::setConnection(null);
+        \App\Models\User::create('Админова Алия', 'aliya', 'Admin-pass-2026', 'admin', 'admin@example.test');
     }
 }
 

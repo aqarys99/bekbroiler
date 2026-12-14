@@ -17,9 +17,12 @@ test('I-20: исключение -> 500 без деталей и запись в
   expect(log).toContain('RuntimeException: Test error');
   expect(log).toContain('/__test/error');
 
-  const r404 = await page.goto('/net');
+  const r404 = await page.goto('/admin/net');
   expect(r404.status()).toBe(404);
   await expect(page.getByTestId('error-404')).toBeVisible();
+  const rSite = await page.goto('/ru/net');
+  expect(rSite.status()).toBe(404);
+  await expect(page.getByTestId('site-404')).toBeVisible();
 
   const r405 = await page.request.post('/');
   expect(r405.status()).toBe(405);

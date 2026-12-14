@@ -60,8 +60,8 @@ test('I-22: смена своего пароля завершает другие
   await other.ctx.close();
 });
 
-test('I-22: понижение owner до editor даёт 403 в разделах owner со следующего запроса', async ({ page, browser }) => {
-  execSql("UPDATE users SET role='owner' WHERE login='editor'");
+test('I-22: понижение admin до editor даёт 403 в разделах администратора со следующего запроса', async ({ page, browser }) => {
+  execSql("UPDATE users SET role='admin' WHERE login='editor'");
   const s = await newSession(browser, EDITOR);
   await s.page.goto('/admin/users');
   await expect(s.page.getByTestId('users-add')).toBeVisible();

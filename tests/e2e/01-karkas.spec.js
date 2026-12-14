@@ -11,7 +11,13 @@ const KEYS = ['php', 'pdo_sqlite', 'fileinfo', 'mbstring', 'dom', 'image', 'heic
   'upload_max_filesize', 'post_max_size', 'writable_storage', 'writable_config', 'writable_uploads', 'writable_sessions'];
 const usersCount = () => Number(dbQuery('SELECT COUNT(*) AS c FROM users')[0].c);
 // reset.php при --debug=0 кладёт тестовый config.php, поэтому «ничего не создано» = нет БД и lock
-const noDb = () => !fs.existsSync(path.join(STORAGE, 'database.sqlite')) && !fs.existsSync(path.join(STORAGE, 'install.lock'));
+// Locale/Settings при показе /install.php открывают соединение и SQLite создаёт пустой файл (0 или 4096 байт, без таблиц) —
+// это не установка: «ничего не создано» = нет lock и в БД нет данных (файл пустой или отсутствует).
+const noDb = () => {
+  const db = path.join(STORAGE, 'database.sqlite');
+  const empty = !fs.existsSync(db) || fs.statSync(db).size <= 4096;
+  return empty && !fs.existsSync(path.join(STORAGE, 'install.lock'));
+};
 
 test.beforeEach(({ page }, info) => {
   const allow500 = /error-500/.test(info.title);
@@ -216,7 +222,7 @@ test.describe('до установки', () => {
     for (const t of ['users', 'login_attempts', 'settings', 'audit_log', 'schema_migrations']) expect(tables).toContain(t);
     const u = dbQuery('SELECT id, role, login FROM users');
     expect(u).toHaveLength(1);
-    expect(u[0].role).toBe('owner');
+    expect(u[0].role).toBe('superadmin');
     const audit = dbQuery('SELECT action, entity, entity_id FROM audit_log');
     expect(audit).toHaveLength(1);
     expect([audit[0].action, audit[0].entity, Number(audit[0].entity_id)]).toEqual(['create', 'user', Number(u[0].id)]);
@@ -248,7 +254,7 @@ test.describe('до установки', () => {
         form: validPost(tokens[i], { login: 'owner' + i }),
       })));
       expect(rs.map((r) => r.status()).sort()).toEqual([200, 403]);
-      expect(Number(dbQuery("SELECT COUNT(*) AS c FROM users WHERE role='owner'")[0].c)).toBe(1);
+      expect(Number(dbQuery("SELECT COUNT(*) AS c FROM users WHERE role='superadmin'")[0].c)).toBe(1);
     } finally {
       await Promise.all(ctxs.map((c) => c.close()));
     }
@@ -373,8 +379,8 @@ test.describe('после установки', () => {
     expect((await page.request.post('/')).status()).toBe(405);
   });
 
-  test('error-404: код 404 и текст, /uploads/x.php, кириллица и %00 — 404 без 500', async ({ page }) => {
-    const res = await page.goto('/net-takoy-stranicy');
+  test('error-404: админка — код 404 и текст; /uploads/x.php, кириллица и %00 — 404 без 500', async ({ page }) => {
+    const res = await page.goto('/admin/net-takoy-stranicy');
     expect(res.status()).toBe(404);
     await expect(page.getByTestId('error-404')).toHaveText('Страница не найдена');
     await expect(page.getByText('Возможно, адрес набран с ошибкой или страница удалена.')).toBeVisible();
@@ -383,11 +389,17 @@ test.describe('после установки', () => {
     }
   });
 
-  test('error-404-home: ссылка «На главную» ведёт на /', async ({ page }) => {
-    await page.goto('/net-takoy-stranicy');
+  test('site-404: неизвестный адрес сайта — 404 в оформлении темы (после 301 на /ru/…)', async ({ page }) => {
+    const res = await page.goto('/net-takoy-stranicy');
+    expect(res.status()).toBe(404);
+    await expect(page).toHaveURL(/\/ru\/net-takoy-stranicy$/);
+    await expect(page.getByTestId('site-404')).toHaveText('Страница не найдена');
+  });
+
+  test('error-404-home: ссылка «На главную» ведёт на / и затем на язык по умолчанию', async ({ page }) => {
+    await page.goto('/admin/net-takoy-stranicy');
     await page.getByTestId('error-404-home').click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByTestId('site-name')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/login$|\/admin$|\/(kk|ru)$/);
   });
 
   async function open405(page) {

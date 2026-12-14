@@ -1,7 +1,11 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { resetApp, login, trackPageErrors, expectNoPageErrors } = require('./helpers');
-const { OWNER, EDITOR, createUserUI, OWNER_ONLY_URLS } = require('./auth-helpers');
+const { resetApp, login, execSql, trackPageErrors, expectNoPageErrors } = require('./helpers');
+const { OWNER, EDITOR, createUserUI } = require('./auth-helpers');
+
+// Разделы, закрытые для роли (app/Core/Permissions.php): страница открывается только с правом view
+const ADMIN_FORBIDDEN = ['/admin/backups', '/admin/audit'];
+const EDITOR_FORBIDDEN = ['/admin/users', '/admin/users/new', '/admin/users/1/edit', '/admin/users/1/password', '/admin/settings', '/admin/feedback', ...ADMIN_FORBIDDEN];
 const { upload, seed, setUsages } = require('./media-helpers');
 const { createNews, createScheduled, setClock, bulkNews, NOW } = require('./news-helpers');
 
@@ -13,6 +17,7 @@ async function crawl(page, { expect403 = [] } = {}) {
   for (const u of expect403) queue.push(u);
   const seen = new Set();
   const visited = [];
+  const missingAll = new Set();
   while (queue.length) {
     const url = queue.shift();
     if (seen.has(url)) continue;
@@ -30,7 +35,7 @@ async function crawl(page, { expect403 = [] } = {}) {
     // все интерактивные элементы имеют data-testid
     const missing = await page.evaluate(() => Array.from(document.querySelectorAll('a, button, input:not([type=hidden]), select, textarea'))
       .filter((el) => !el.getAttribute('data-testid')).map((el) => el.outerHTML.slice(0, 120)));
-    expect(missing, `нет data-testid на ${url}`).toEqual([]);
+    for (const m of missing) missingAll.add(`${m}  [${url}]`.replace(/\/\d+/g, '/N'));
     // нет href="#"
     expect(await page.locator('a[href="#"]').count(), `href="#" на ${url}`).toBe(0);
     // ссылки того же origin
@@ -61,6 +66,8 @@ async function crawl(page, { expect403 = [] } = {}) {
       }
     }
   }
+  // собираем отчёт о элементах без data-testid (правило CLAUDE.md); проверяется отдельно, после остальных проверок обхода
+  visited.missing = [...missingAll].sort();
   return visited;
 }
 
@@ -87,17 +94,32 @@ test('crawl: owner обходит все ссылки и кнопки админ
   expect(visited.filter((u) => /^\/admin\/media\/\d+/.test(u)).length).toBeGreaterThan(0);
   expect(visited.filter((u) => /^\/admin\/users\/\d+\/edit$/.test(u))).toHaveLength(4);
   expect(visited.filter((u) => /\/password$/.test(u))).toHaveLength(3);
+  expect(visited.missing, 'элементы без data-testid').toEqual([]);
 });
 
-test('crawl: editor обходит админку; owner-разделы -> 403 с error-403 и error-403-home', async ({ page }) => {
-  test.setTimeout(120000);
+test('crawl: admin обходит админку; резервные копии и журнал -> 403', async ({ page }) => {
+  test.setTimeout(180000);
+  resetApp({ installed: true, withEditor: true });
+  trackPageErrors(page, { ignoreConsole: /status of 4\d\d/ });
+  execSql("UPDATE users SET role='admin' WHERE login='editor'");
+  await login(page, EDITOR);
+  const visited = await crawl(page, { expect403: ADMIN_FORBIDDEN });
+  for (const p of ['/admin', '/admin/users', '/admin/settings', '/admin/feedback', '/admin/home', '/admin/staff', '/admin/groups', '/admin/translations', '/admin/menus', '/admin/documents', '/admin/attestation', '/admin/videos', '/admin/gallery']) {
+    expect(visited, p).toContain(p);
+  }
+  expect(visited.missing, 'элементы без data-testid').toEqual([]);
+});
+
+test('crawl: editor обходит админку; закрытые разделы -> 403 с error-403 и error-403-home', async ({ page }) => {
+  test.setTimeout(180000);
   resetApp({ installed: true, withEditor: true });
   trackPageErrors(page, { ignoreConsole: /status of 4\d\d/ });
   await login(page, EDITOR);
   const m = await upload(page);
   await createNews(page, { title_ru: 'От редактора', cover_media_id: m.id });
-  const visited = await crawl(page, { expect403: OWNER_ONLY_URLS });
+  const visited = await crawl(page, { expect403: EDITOR_FORBIDDEN });
   for (const p of ['/admin', '/admin/profile', '/admin/media', '/admin/media/' + m.id, '/admin/news', '/admin/news/new']) expect(visited.some((u) => u.startsWith(p))).toBe(true);
   expect(visited.some((u) => /^\/admin\/news\/\d+\/edit$/.test(u))).toBe(true);
   expect(visited.some((u) => u.startsWith('/admin/users'))).toBe(false);
+  expect(visited.missing, 'элементы без data-testid').toEqual([]);
 });

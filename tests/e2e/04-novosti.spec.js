@@ -1092,6 +1092,8 @@ test('news-excerpt-ru: maxlength 300, подсказка про WhatsApp и Tele
 });
 
 test('news-body-ru: role=textbox, aria-multiline, aria-labelledby; синхронизация с textarea; вставка — как текст; HTML со script/onclick/style/iframe в БД не попадает; > 200 000 байт — ошибка', async ({ page }) => {
+  // тест сам вставляет в DOM onclick и iframe — CSP их блокирует и пишет в консоль; это ожидаемая защита, а не ошибка приложения
+  trackPageErrors(page, { ignoreConsole: /status of 4\d\d|net::ERR_FAILED|violates the following Content Security Policy/ });
   await login(page, OWNER);
   await openNew(page);
   const a = body(page);
@@ -1411,12 +1413,14 @@ test('news-excerpt-kk: placeholder «Қысқаша сипаттама», сох
 });
 
 test('news-body-kk: свой тулбар в панели ҚАЗ, санитизируется как RU', async ({ page }) => {
+  trackPageErrors(page, { ignoreConsole: /status of 4\d\d|net::ERR_FAILED|violates the following Content Security Policy/ });
   await login(page, OWNER);
   await openNew(page);
   await page.getByTestId('news-title-ru').fill('Рус');
   await tab(page, 'kk');
   for (const n of ['bold', 'italic', 'heading', 'list', 'link', 'photo']) await expect(tb(page, 'kk', n)).toBeVisible();
-  await expect(panel(page, 'kk').getByRole('button', { name: /видео/i })).toHaveCount(0);
+  // с фичи 07 в тулбаре обеих панелей есть «Вставить видео»
+  await expect(tb(page, 'kk', 'video')).toBeVisible();
   await expect(body(page, 'kk')).toHaveAttribute('role', 'textbox');
   await typeBody(page, 'kk', 'Қалың');
   await page.keyboard.press('Control+A');
