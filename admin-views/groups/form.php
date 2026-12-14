@@ -53,7 +53,7 @@ foreach (\App\Models\Group::LANGS as $c) { $langOpts[$c] = t('groups.lang.' . $c
     <fieldset class="field" data-field="teacher_ids">
       <legend class="field__label"><?= e(t('groups.field.teachers')) ?></legend>
       <?php if (!$staffOptions): ?>
-      <p class="muted" data-testid="groups-no-staff"><?= e(t('groups.no_staff')) ?> <a href="<?= e(admin_url('/staff/new')) ?>"><?= e(t('staff.new')) ?></a></p>
+      <p class="muted" data-testid="groups-no-staff"><?= e(t('groups.no_staff')) ?> <a href="<?= e(admin_url('/staff/new')) ?>" data-testid="groups-staff-new"><?= e(t('staff.new')) ?></a></p>
       <?php endif; ?>
       <?php foreach ($staffOptions as $sid => $name): ?>
       <label class="check"><input type="checkbox" name="teacher_ids[]" value="<?= (int)$sid ?>"<?= in_array((int)$sid, $sel, true) ? ' checked' : '' ?> data-testid="groups-form-teacher-<?= (int)$sid ?>"> <?= e($name) ?></label>
@@ -86,7 +86,7 @@ foreach (\App\Models\Group::LANGS as $c) { $langOpts[$c] = t('groups.lang.' . $c
       <legend class="field__label"><?= e(t('groups.field.albums')) ?></legend>
       <p class="field__hint"><?= e(t('groups.field.albums_hint')) ?></p>
       <?php if (!$albumOptions): ?>
-      <p class="muted" data-testid="groups-no-albums"><?= e(t('groups.no_albums')) ?> <a href="<?= e(admin_url('/gallery/new')) ?>"><?= e(t('gallery.new.title')) ?></a></p>
+      <p class="muted" data-testid="groups-no-albums"><?= e(t('groups.no_albums')) ?> <a href="<?= e(admin_url('/gallery/new')) ?>" data-testid="groups-album-new"><?= e(t('gallery.new.title')) ?></a></p>
       <?php endif; ?>
       <?php foreach ($albumOptions as $aid => $atitle): ?>
       <label class="check"><input type="checkbox" name="album_ids[]" value="<?= (int)$aid ?>"<?= in_array((int)$aid, $selAlbums, true) ? ' checked' : '' ?> data-testid="groups-form-album-<?= (int)$aid ?>"> <?= e($atitle) ?></label>

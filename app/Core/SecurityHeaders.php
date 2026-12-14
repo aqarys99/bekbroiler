@@ -22,7 +22,7 @@ final class SecurityHeaders
             "script-src 'self'",
             // стили в атрибутах style="" используются в разметке (цвета темы, полосы прогресса)
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://img.youtube.com https://i.ytimg.com",
+            "img-src 'self' data: https://img.youtube.com https://i.ytimg.com" . ($admin ? ' blob:' : ''),
             "media-src 'self'",
             "font-src 'self'",
             "connect-src 'self'",
@@ -39,7 +39,9 @@ final class SecurityHeaders
             $csp[] = "worker-src 'self' blob:";
             // docx-preview кладёт картинки и шрифты документа в blob:/data:
             $j = array_search("img-src 'self' data: https://img.youtube.com https://i.ytimg.com", $csp, true);
-            $csp[$j] .= ' blob:';
+            if ($j !== false) {
+                $csp[$j] .= ' blob:';
+            }
             $k = array_search("font-src 'self'", $csp, true);
             $csp[$k] = "font-src 'self' data: blob:";
         }

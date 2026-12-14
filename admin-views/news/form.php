@@ -171,7 +171,7 @@ $pubOpts = [
         </div>
         <input type="hidden" name="albums_present" value="1">
         <?php if (!$albumOptions): ?>
-        <p class="field__hint" data-testid="news-albums-empty"><?= e(t('news.albums.empty')) ?> <a href="<?= e(admin_url('/gallery/new')) ?>"><?= e(t('news.albums.create')) ?></a></p>
+        <p class="field__hint" data-testid="news-albums-empty"><?= e(t('news.albums.empty')) ?> <a href="<?= e(admin_url('/gallery/new')) ?>" data-testid="news-albums-create"><?= e(t('news.albums.create')) ?></a></p>
         <?php else: ?>
         <ul class="news-albums" data-testid="news-albums-list">
           <?php foreach ($albumOptions as $aid => $aname): ?>

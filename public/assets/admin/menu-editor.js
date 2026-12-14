@@ -4,6 +4,8 @@
   var root = document.querySelector('[data-menu-editor]');
   if (!root) { return; }
   var q = function (sel) { return root.querySelector(sel); };
+  var dummy = document.createElement('div');
+  var qs = function (sel) { return root.querySelector(sel) || dummy; };
   var read = function (a) { try { return JSON.parse(root.getAttribute(a) || 'null'); } catch (e) { return null; } };
   var T = read('data-i18n') || {};
   var pages = read('data-pages') || [];
@@ -269,18 +271,19 @@
     if (note) { lb.appendChild(el('span', 'muted', ' (' + note + ')')); }
     return lb;
   }
-  var pageList = q('[data-role="page-list"]');
+  var pageList = qs('[data-role="page-list"]');
   pages.forEach(function (p) {
     var row = checkRow('page', String(p.id), p.title, p.hidden ? T.hidden_page : '', 'menu-pages-check');
     row.setAttribute('data-title', (p.title + ' ' + p.slug).toLowerCase());
     pageList.appendChild(row);
   });
   if (!pages.length) { pageList.appendChild(el('p', 'muted', T.no_pages)); }
-  q('[data-role="page-search"]').addEventListener('input', function (ev) {
+  var pageSearch = root.querySelector('[data-role="page-search"]');
+  if (pageSearch) { pageSearch.addEventListener('input', function (ev) {
     var s = ev.target.value.trim().toLowerCase();
     pageList.querySelectorAll('label').forEach(function (l) { l.hidden = s !== '' && l.getAttribute('data-title').indexOf(s) === -1; });
-  });
-  var secList = q('[data-role="section-list"]');
+  }); }
+  var secList = qs('[data-role="section-list"]');
   sections.forEach(function (s) { secList.appendChild(checkRow('section', s.key, s.label, '', 'menu-sections-check')); });
 
   function take(listEl) {
@@ -289,7 +292,7 @@
     return out;
   }
   function pushNode(n) { tree.push(wrap(n)); }
-  q('[data-role="add-pages"]').addEventListener('click', function () {
+  qs('[data-role="add-pages"]').addEventListener('click', function () {
     var ch = take(pageList);
     ch.forEach(function (c) {
       var p = pages.filter(function (x) { return String(x.id) === c.value; })[0];
@@ -299,7 +302,7 @@
     });
     if (ch.length) { change(); }
   });
-  q('[data-role="add-sections"]').addEventListener('click', function () {
+  qs('[data-role="add-sections"]').addEventListener('click', function () {
     var ch = take(secList);
     ch.forEach(function (c) {
       var s = sections.filter(function (x) { return x.key === c.value; })[0];
@@ -309,7 +312,7 @@
     if (ch.length) { change(); }
   });
   function showErr(sel, msg) { var e = q(sel); e.textContent = msg; e.hidden = !msg; }
-  q('[data-role="add-link"]').addEventListener('click', function () {
+  qs('[data-role="add-link"]').addEventListener('click', function () {
     var url = q('[data-role="link-url"]').value.trim();
     var title = q('[data-role="link-title"]').value.trim();
     var ok = /^https?:\/\/[^\s\/]+/i.test(url) || (url.charAt(0) === '/' && url.charAt(1) !== '/');
@@ -320,7 +323,7 @@
     q('[data-role="link-url"]').value = ''; q('[data-role="link-title"]').value = ''; q('[data-role="link-blank"]').checked = false;
     change();
   });
-  q('[data-role="add-group"]').addEventListener('click', function () {
+  qs('[data-role="add-group"]').addEventListener('click', function () {
     var title = q('[data-role="group-title"]').value.trim();
     if (!title) { showErr('[data-role="group-error"]', T.need_title); return; }
     showErr('[data-role="group-error"]', '');
@@ -334,7 +337,7 @@
     return { type: n.type, page_id: n.page_id, section_key: n.section_key, url: n.url, title_ru: n.title_ru || '', title_kk: n.title_kk || '',
       target_blank: !!n.target_blank, children: n.children.map(plain) };
   }
-  form.addEventListener('submit', function () { input.value = JSON.stringify(tree.map(plain)); dirty = false; });
+  if (form) { form.addEventListener('submit', function () { input.value = JSON.stringify(tree.map(plain)); dirty = false; }); }
   document.querySelectorAll('[data-menu-switch]').forEach(function (a) {
     a.addEventListener('click', function (ev) { if (dirty && !window.confirm(T.leave)) { ev.preventDefault(); } });
   });

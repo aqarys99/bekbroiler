@@ -14,7 +14,7 @@ module.exports = defineConfig({
     baseURL: 'http://127.0.0.1:8080',
   },
   webServer: {
-    command: 'php -d upload_max_filesize=25M -d post_max_size=30M -S 127.0.0.1:8080 -t public public/index.php',
+    command: 'php -d opcache.revalidate_freq=0 -d upload_max_filesize=25M -d post_max_size=30M -S 127.0.0.1:8080 -t public public/index.php',
     url: 'http://127.0.0.1:8080/install.php',
     reuseExistingServer: !process.env.CI,
     env: {

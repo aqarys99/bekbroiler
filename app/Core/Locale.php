@@ -36,6 +36,9 @@ final class Locale
         }
         $def = config('locale', 'ru');
         try {
+            if (!is_file(Config::dbPath())) {
+                return self::valid($def) ? $def : 'ru';
+            }
             $s = \App\Models\Settings::get('admin_lang');
             if (self::valid($s)) {
                 $def = $s;

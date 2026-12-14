@@ -49,7 +49,7 @@ $pillClass = ['published' => 'pill-state--published', 'scheduled' => 'pill-state
         <div class="dash__item" data-testid="dashboard-check-item" data-state="<?= e($st) ?>" data-key="<?= e($it['key']) ?>">
           <span class="dash__item-title"><?= e($it['title']) ?></span>
           <span class="pill-state dash__pill <?= e($pill[0]) ?>" data-testid="dashboard-check-status"><?= $svg($pill[1]) ?><?= e($pill[2]) ?></span>
-          <?php if ($btn !== ''): ?>
+          <?php if ($btn !== '' && !($st === 'missing' && !can('attestation', 'edit'))): ?>
           <a class="btn btn--sm" href="<?= e($it['url']) ?>" data-testid="dashboard-check-action"><?= e($btn) ?></a>
           <?php else: ?><span class="dash__item-gap"></span><?php endif; ?>
         </div>

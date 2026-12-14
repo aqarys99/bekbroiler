@@ -1,13 +1,13 @@
-<?php /** @var array $rows */ $base = admin_url('/attestation'); $k = 'att'; ?>
+<?php /** @var array $rows */ $base = admin_url('/attestation'); $k = 'att'; $canEdit = can('attestation', 'edit'); ?>
 <div class="page-head">
   <div><h1><?= e(t('attestation.title')) ?></h1><p><?= e(t('attestation.lead')) ?></p></div>
-  <a class="btn btn--md" href="<?= e($base . '/new') ?>" data-testid="att-add"><?= e(t('attestation.add')) ?></a>
+  <?php if ($canEdit): ?><a class="btn btn--md" href="<?= e($base . '/new') ?>" data-testid="att-add"><?= e(t('attestation.add')) ?></a><?php endif; ?>
 </div>
 <div class="table-card" data-testid="att-list">
   <?php foreach ($rows as $n => $r): $id = (int)$r['id']; ?>
   <div class="video-row" data-testid="att-row" data-slug="<?= e($r['slug']) ?>">
     <div class="video-row__main">
-      <a class="video-row__title" href="<?= e($base . '/' . $id) ?>" data-testid="att-row-title"><b><?= e($r['title']) ?></b></a>
+      <?php if ($canEdit): ?><a class="video-row__title" href="<?= e($base . '/' . $id) ?>" data-testid="att-row-title"><b><?= e($r['title']) ?></b></a><?php else: ?><span class="video-row__title" data-testid="att-row-title"><b><?= e($r['title']) ?></b></span><?php endif; ?>
       <div class="video-row__meta">
         <span data-testid="att-row-files"><?= e(t('attestation.files_count', ['n' => (int)$r['docs_count']])) ?></span>
         <?php if (!$r['in_group']): ?><span class="lang-badge" data-testid="att-row-nomenu"><?= e(t('attestation.not_in_menu')) ?></span><?php endif; ?>
@@ -22,7 +22,7 @@
         <button type="submit" class="icon-btn" aria-label="<?= e(t('sections.' . $dir)) ?>" title="<?= e(t('sections.' . $dir)) ?>"<?= $off ? ' disabled' : '' ?> data-testid="att-row-<?= $dir ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $path ?></svg></button>
       </form>
       <?php endforeach; ?>
-      <a class="btn btn--sm" href="<?= e($base . '/' . $id) ?>" data-testid="att-row-edit"><?= e(t('attestation.edit')) ?></a>
+      <?php if ($canEdit): ?><a class="btn btn--sm" href="<?= e($base . '/' . $id) ?>" data-testid="att-row-edit"><?= e(t('attestation.edit')) ?></a><?php endif; ?>
     </div>
   </div>
   <?php endforeach; ?>

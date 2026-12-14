@@ -247,7 +247,7 @@
       if (cfg.mode === 'create' && !page) {
         submit.textContent = T.creating;
         var fd = new FormData();
-        ['title', 'title_kk'].forEach(function (n) { fd.append(n, form.querySelector('[name="' + n + '"]').value); });
+        ['title', 'title_kk', 'description', 'description_kk'].forEach(function (n) { var f = form.querySelector('[name="' + n + '"]'); if (f) { fd.append(n, f.value); } });
         if (form.querySelector('[name="in_menu"]').checked) { fd.append('in_menu', '1'); }
         if (form.querySelector('[name="is_published"]').checked) { fd.append('is_published', '1'); }
         fd.append('_csrf', cfg.csrf);

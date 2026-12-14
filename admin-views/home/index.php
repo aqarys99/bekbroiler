@@ -26,7 +26,7 @@ $ic = static fn(string $d): string => '<svg width="20" height="20" viewBox="0 0 
         <button type="submit" class="icon-btn" aria-label="<?= e(t('sections.down')) ?>" title="<?= e(t('sections.down')) ?>"<?= $i === $total - 1 ? ' disabled' : '' ?> data-testid="home-row-down"><?= $ic('<path d="m6 9 6 6 6-6"/>') ?></button>
       </form>
       <?php if ($def['config'] !== null): ?>
-      <a class="btn btn--md btn--ghost" href="<?= e(admin_url($def['config'])) ?>" data-testid="home-row-config"><?= e(t('home.configure')) ?></a>
+      <?php if (can('home', 'edit')): ?><a class="btn btn--md btn--ghost" href="<?= e(admin_url($def['config'])) ?>" data-testid="home-row-config"><?= e(t('home.configure')) ?></a><?php endif; ?>
       <?php else: ?>
       <a class="btn btn--md btn--ghost" href="<?= e(admin_url($def['source'])) ?>" data-testid="home-row-source" title="<?= e(t('home.source_hint')) ?>"><?= e(t('home.source')) ?></a>
       <?php endif; ?>

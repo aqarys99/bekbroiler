@@ -76,7 +76,7 @@ $pUpload = '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>';
           <div class="doc-row__meta"><span class="lang-badge lang-badge--ok"><?= e(t('documents.required')) ?></span><span><?= e(t('documents.meta.none')) ?></span></div>
         </div>
         <span class="pill-state pill-state--danger" data-testid="documents-missing-status"><?= e(t('documents.status.missing')) ?></span>
-        <a class="btn btn--sm" href="<?= e($m['upload_url']) ?>" data-testid="documents-upload-<?= e($m['key']) ?>"><?= e(t('documents.upload')) ?></a>
+        <?php if (can('attestation', 'edit')): ?><a class="btn btn--sm" href="<?= e($m['upload_url']) ?>" data-testid="documents-upload-<?= e($m['key']) ?>"><?= e(t('documents.upload')) ?></a><?php endif; ?>
       </div>
       <?php endforeach; ?>
 
