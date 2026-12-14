@@ -27,12 +27,12 @@ test('forgot-form: известный и неизвестный email получ
   expect(page.url()).toMatch(/\/admin\/forgot$/);
 });
 
-test('forgot-error: пустой и неверный email — ошибка, ответа forgot-sent нет', async ({ page }) => {
+test('forgot-email: пустой и неверный email — ошибка у поля, ответа forgot-sent нет', async ({ page }) => {
   await ask(page, '');
-  await expect(page.getByTestId('forgot-error')).toBeVisible();
+  await expect(page.getByTestId('forgot-form').locator('.field__error')).toBeVisible();
   await expect(page.getByTestId('forgot-sent')).toHaveCount(0);
   await ask(page, 'не-почта');
-  await expect(page.getByTestId('forgot-error')).toBeVisible();
+  await expect(page.getByTestId('forgot-form').locator('.field__error')).toBeVisible();
 });
 
 test('forgot-back: ссылка возвращает на страницу входа', async ({ page }) => {
